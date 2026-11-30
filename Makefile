@@ -1,3 +1,21 @@
+ENV	=	$(shell pwd)/.env
+
+
+define github_install
+	cd .tmp; \
+	git clone https://github.com/$(1)/$(2).git; \
+    cd $(2); \
+    cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$(ENV)"; \
+	cmake --build build --parallel; \
+	cmake --install build; \
+	cd ../..
+endef
+
+
+test:
+	/home/tbaricau/Desktop/42--zappy/.env
+
+
 all: server client gfx
 
 server:
@@ -19,5 +37,20 @@ fclean: clean
 
 re: fclean all
 
+$(ENV):
+	mkdir -p "$(ENV)"
 
-.PHONY: all server client gfx clean fclean re
+install: $(ENV)
+	mkdir .tmp
+	$(call github_install,nemtrif,utfcpp)
+	$(call github_install,Thomas-Baricault,str)
+	$(call github_install,Thomas-Baricault,uniconvert)
+	$(call github_install,Thomas-Baricault,cli)
+	$(call github_install,Thomas-Baricault,sockets)
+	rm -dfr .tmp
+
+uninstall:
+	rm -dfr "$(ENV)"
+
+
+.PHONY: all server client gfx clean fclean re install uninstall
