@@ -9,6 +9,10 @@ Use the repository `.clang-format` configuration for C++ formatting. Run `make f
 format C++ files, and `make format-check` to check them before submitting changes. The
 formatter script restores the required space in access labels after clang-format runs.
 VS Code's formatter may remove that space on save, so run `make format` afterward.
+Keep at least two spaces before trailing comments. Access-section members are indented one
+level farther than their access labels. Members of nested structures are indented one level
+farther than their declarations. Line breaks in conditions are chosen by the author; the
+formatter preserves manually wrapped conditions instead of imposing a column limit.
 
 Keep two blank lines between the final `#include` and the first declaration or definition.
 After `#pragma once`, put one blank line before the includes. Put C++ standard-library

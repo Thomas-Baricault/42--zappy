@@ -1,5 +1,6 @@
 BasedOnStyle: LLVM
 Language: Cpp
+AlignTrailingComments: true
 AccessModifierOffset: 0
 AllowShortBlocksOnASingleLine: Never
 AllowShortCaseLabelsOnASingleLine: false
@@ -7,12 +8,15 @@ AllowShortFunctionsOnASingleLine: None
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 BreakBeforeBraces: Allman
-ColumnLimit: 100
+ColumnLimit: 0
+IndentAccessModifiers: true
 IndentWidth: 4
+KeepEmptyLinesAtTheStartOfBlocks: true
 MaxEmptyLinesToKeep: 2
 PointerAlignment: Right
 ReferenceAlignment: Right
 RemoveBracesLLVM: true
+SpacesBeforeTrailingComments: 2
 SortIncludes: false
 SpaceBeforeCtorInitializerColon: true
 SpaceBeforeInheritanceColon: true

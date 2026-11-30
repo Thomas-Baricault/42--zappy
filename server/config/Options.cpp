@@ -105,7 +105,8 @@ ServerOptions ParseOptions(int aArgc, char **aArgv)
         throw std::invalid_argument("all options -p, -x, -y, -n, -c and -t are required");
 
     for (std::size_t vIndex = 0; vIndex < vOptions.mTeams.size(); ++vIndex)
-        for (std::size_t vOtherIndex = vIndex + 1; vOtherIndex < vOptions.mTeams.size(); ++vOtherIndex)
+        for (std::size_t vOtherIndex = vIndex + 1; vOtherIndex < vOptions.mTeams.size();
+             ++vOtherIndex)
             if (vOptions.mTeams[vIndex] == vOptions.mTeams[vOtherIndex])
                 throw std::invalid_argument("team names must be unique");
     return vOptions;

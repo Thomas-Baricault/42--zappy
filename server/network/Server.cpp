@@ -12,7 +12,7 @@
 #include <unistd.h>
 #include <utility>
 
-#include "Colors.hpp"
+#include "../../common/Colors.hpp"
 #include "Server.hpp"
 
 
@@ -154,7 +154,8 @@ void Server::ReadClient(Client &aClient)
                 continue;
             if (errno == EAGAIN || errno == EWOULDBLOCK)
                 return;
-            std::cerr << Red << "Client read failed: " << std::strerror(errno) << Reset_Color << '\n';
+            std::cerr << Red << "Client read failed: " << std::strerror(errno) << Reset_Color
+                      << '\n';
             aClient.mClosing = true;
             return;
         }
@@ -204,11 +205,9 @@ void Server::ProcessInput(Client &aClient)
 
             aClient.mTeam = vLine;
             aClient.mHasTeam = true;
-            QueueOutput(
-                aClient,
-                std::to_string(vSlots - 1) + "\n"
-                    + std::to_string(mOptions.mWidth) + " " + std::to_string(mOptions.mHeight) + "\n"
-            );
+            QueueOutput(aClient, std::to_string(vSlots - 1) + "\n" +
+                                     std::to_string(mOptions.mWidth) + " " +
+                                     std::to_string(mOptions.mHeight) + "\n");
             continue;
         }
 
@@ -220,19 +219,15 @@ void Server::FlushClient(Client &aClient)
 {
     while (aClient.mOutputOffset < aClient.mOutput.size())
     {
-        const ssize_t vBytesSent = send(
-            aClient.mFd,
-            aClient.mOutput.data() + aClient.mOutputOffset,
-            aClient.mOutput.size() - aClient.mOutputOffset,
-            MSG_NOSIGNAL
-        );
+        const ssize_t vBytesSent = send(aClient.mFd, aClient.mOutput.data() + aClient.mOutputOffset, aClient.mOutput.size() - aClient.mOutputOffset, MSG_NOSIGNAL);
         if (vBytesSent == -1)
         {
             if (errno == EINTR)
                 continue;
             if (errno == EAGAIN || errno == EWOULDBLOCK)
                 return;
-            std::cerr << Red << "Client write failed: " << std::strerror(errno) << Reset_Color << '\n';
+            std::cerr << Red << "Client write failed: " << std::strerror(errno) << Reset_Color
+                      << '\n';
             aClient.mClosing = true;
             return;
         }
@@ -255,12 +250,11 @@ void Server::QueueOutput(Client &aClient, const std::string &aMessage)
 void Server::RemoveClosedClients() noexcept
 {
     const auto vNewEnd = std::remove_if(mClients.begin(), mClients.end(), [](const Client &aClient)
-    {
+                                        {
         if (!aClient.mClosing)
-            return false;
+			return false;
         close(aClient.mFd);
-        return true;
-    });
+        return true; });
     mClients.erase(vNewEnd, mClients.end());
 }
 
@@ -270,13 +264,7 @@ int Server::AvailableSlots(const std::string &aTeam) const noexcept
     if (vTeamIt == mOptions.mTeams.end())
         return 0;
 
-    const auto vConnected = std::count_if(
-        mClients.begin(),
-        mClients.end(),
-        [&aTeam](const Client &aClient)
-        {
-            return aClient.mHasTeam && aClient.mTeam == aTeam;
-        }
-    );
+    const auto vConnected = std::count_if(mClients.begin(), mClients.end(), [&aTeam](const Client &aClient)
+                                          { return aClient.mHasTeam && aClient.mTeam == aTeam; });
     return std::max(0, mOptions.mClientsPerTeam - static_cast<int>(vConnected));
 }
