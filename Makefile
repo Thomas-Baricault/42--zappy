@@ -1,13 +1,13 @@
 all: server client gfx
 
 server:
-	@make -C server all
+	make -C server all ENV=../.env
 
 client:
-	@make -C client all
+	make -C client all ENV=../.env
 
 gfx:
-	@make -C gfx all
+	make -C gfx all ENV=../.env
 
 clean:
 	@make -C server clean
