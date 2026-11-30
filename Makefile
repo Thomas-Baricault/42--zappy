@@ -13,14 +13,12 @@ gfx:
 	cp gfx/build/gfx .
 
 clean:
-	make -C server clean
-	make -C client clean
-	make -C gfx clean
+	@make -C server clean
+	@make -C client clean
+	@make -C gfx clean
 
 fclean: clean
-	rm -f server
-	rm -f client
-	rm -f gfx
+	@rm -dfr bin
 
 re: fclean all
 
