@@ -6,7 +6,9 @@ PACKAGES	=
 
 TARGETS		=	
 
-SRC			=	main	\
+SRC			=	main.cpp				\
+				config/Options.cpp		\
+				network/Server.cpp		\
 
 COMMON		=	
 

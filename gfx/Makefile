@@ -6,7 +6,7 @@ PACKAGES	=
 
 TARGETS		=	
 
-SRC			=	main	\
+SRC			=	main.cpp	\
 
 COMMON		=	
 

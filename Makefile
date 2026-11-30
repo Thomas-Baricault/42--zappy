@@ -19,5 +19,10 @@ fclean: clean
 
 re: fclean all
 
+format:
+	@python3 tools/format_cpp.py format
 
-.PHONY: all server client gfx clean fclean re
+format-check:
+	@python3 tools/format_cpp.py check
+
+.PHONY: all server client gfx clean fclean re format format-check
