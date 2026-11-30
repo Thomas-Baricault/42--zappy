@@ -1,15 +1,15 @@
 all: server client gfx
 
 server:
-	make -C server all
+	make -C server all ENV=../.env
 	cp server/build/server .
 
 client:
-	make -C client all
+	make -C client all ENV=../.env
 	cp client/build/client .
 
 gfx:
-	make -C gfx all
+	make -C gfx all ENV=../.env
 	cp gfx/build/gfx .
 
 clean:

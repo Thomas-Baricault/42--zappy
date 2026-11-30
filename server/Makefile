@@ -1,30 +1,13 @@
-NAME		?=	server
-ENV			?=	../.env
-
-
-PACKAGES	=	
-
-TARGETS		=	
-
-SRC			=	main	\
-
-COMMON		=	
+ENV	?=	
 
 
 all: build
 
 configure:
-	@cmake							\
-		-B build 					\
-		-DNAME="$(NAME)"			\
-		-DENV="$(ENV)"				\
-		-DPACKAGES="$(PACKAGES)"	\
-		-DTARGETS="$(TARGETS)"		\
-		-DSRC="$(SRC)"				\
-		-DCOMMON="$(COMMON)"		\
+	@cmake -S . -B build -DENV="$(ENV)"
 
 build: configure
-	@cmake --build build
+	@cmake --build build --parallel
 
 clean:
 	@rm -dfr build
