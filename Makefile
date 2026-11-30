@@ -47,6 +47,7 @@ install: $(ENV)
 	$(call github_install,Thomas-Baricault,uniconvert)
 	$(call github_install,Thomas-Baricault,cli)
 	$(call github_install,Thomas-Baricault,sockets)
+	$(call github_install,Thomas-Baricault,math)
 	rm -dfr .tmp
 
 uninstall:

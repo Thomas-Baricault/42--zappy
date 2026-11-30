@@ -18,7 +18,6 @@ int callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
         vOut << "Server binded at 0.0.0.0:" << vPort << std::endl;
         while (vServer.run());
     }
-
     return 0;
 }
 

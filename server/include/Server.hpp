@@ -1,6 +1,10 @@
+#pragma once
+
+
 #include <tbaricault/sockets.hpp>
 
 #include "Client.hpp"
+#include "game/Game.hpp"
 
 
 class Server
@@ -27,5 +31,10 @@ class Server
         virtual void _handleConnect(Client &aClient) override;
         virtual void _handleDisconnect(Client &aClient) override;
         virtual void _handleMessage(Client &aClient, std::string &aMessage) override;
+
+
+    private:
+
+        game::Game mGame;
 
 };

@@ -1,4 +1,9 @@
+#pragma once
+
+
 #include <tbaricault/sockets.hpp>
+
+#include "Trantorian.hpp"
 
 
 class Client
@@ -18,5 +23,10 @@ class Client
 
         Client &operator=(const Client &) = delete;
         Client &operator=(Client &&aOther) noexcept = default;
+
+
+    private:
+
+        Trantorian mTrantorian;
 
 };
