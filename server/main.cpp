@@ -3,13 +3,13 @@
 #include <tbaricault/cli.hpp>
 #include <tbaricault/sockets.hpp>
 
-#include "Server.hpp"
+#include "network/Server.hpp"
 
 
 int callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand)
 {
     auto &vOut = aContext.getOut();
-    auto vPort = aCommand.getArg<tbaricault::cli::Optional<int>>("port").getValue();
+    int vPort = aCommand.getArg<tbaricault::cli::Optional<int>>("port");
     if (tbaricault::sockets::Runtime _{})
     {
         Server vServer(tbaricault::sockets::AddressFamily::IPv4);

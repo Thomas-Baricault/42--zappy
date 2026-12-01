@@ -1,12 +1,8 @@
 #pragma once
 
 
-namespace game
-{
-
 enum class Item
 {
-
     Deraumere,
     Food,
     Linemate,
@@ -15,5 +11,3 @@ enum class Item
     Sibur,
     Thystame,
 };
-
-}  // namespace game
