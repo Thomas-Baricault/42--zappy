@@ -12,38 +12,33 @@
 namespace game
 {
 
-    class Map final
-    {
+class Map final
+{
 
-        public:
+    public :
+        class Cell
+        {
 
-            class Cell
-            {
-
-                private:
-
-                    std::list<Item> mItems;
-                    std::list<Trantorian *> mTrantorians;
-
-            };
+            private :
+                std::list<Item> mItems;
+                std::list<Trantorian *> mTrantorians;
+        };
 
 
-            Map() = default;
-            Map(const Map &) = delete;
-            Map(Map &&aOther) noexcept;
-            Map(const tbaricault::math::Vector2<int> &aSize);
+        Map() = default;
+        Map(const Map &) = delete;
+        Map(Map &&aOther) noexcept;
+        Map(const tbaricault::math::Vector2<int> &aSize);
 
-            ~Map() noexcept = default;
+        ~Map() noexcept = default;
 
-            Map &operator=(const Map &) = delete;
-            Map &operator=(Map &&aOther) noexcept;
+        Map &operator=(const Map &) = delete;
+        Map &operator=(Map &&aOther) noexcept;
 
 
-        private:
+    private :
+        tbaricault::math::Vector2<int> mSize;
+        std::vector<std::vector<Cell>> mData;
+};
 
-            tbaricault::math::Vector2<int> mSize;
-            std::vector<std::vector<Cell>> mData;
-
-    };
-
-}
+}  // namespace game

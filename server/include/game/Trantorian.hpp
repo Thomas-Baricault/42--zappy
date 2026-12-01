@@ -8,11 +8,13 @@
 #include "Item.hpp"
 
 
+namespace game
+{
+
 class Trantorian final
 {
 
-    public:
-
+    public :
         Trantorian() = default;
         Trantorian(const Trantorian &) = delete;
         Trantorian(Trantorian &&aOther) noexcept = default;
@@ -24,13 +26,13 @@ class Trantorian final
         Trantorian &operator=(Trantorian &&aOther) noexcept = default;
 
 
-    private:
-
+    private :
         std::string mTeam;
         Direction mDirection = Direction::East;
         std::unordered_map<Item, int> mInventory;
 
         // 1 food = survive 126 time units
         int mFood = 10;
-
 };
+
+}  // namespace game

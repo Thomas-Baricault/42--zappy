@@ -15,4 +15,5 @@ set(TARGETS
 set(SRC
     main
     Server
+    Map
 )

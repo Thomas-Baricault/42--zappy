@@ -7,13 +7,11 @@
 namespace protocol::responses
 {
 
-    class Response
-    {
+class Response
+{
 
-        public:
+    public :
+        virtual operator std::string() const = 0;
+};
 
-            virtual operator std::string() const = 0;
-
-    };
-
-}
+}  // namespace protocol::responses

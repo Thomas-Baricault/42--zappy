@@ -1,20 +1,15 @@
-ENV	=	$(shell pwd)/.env
-
+ENV = $(shell pwd)/.env
 
 define github_install
+	set -e; \
 	cd .tmp; \
 	git clone https://github.com/$(1)/$(2).git; \
-    cd $(2); \
-    cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$(ENV)"; \
+	cd $(2); \
+	cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$(ENV)"; \
 	cmake --build build --parallel; \
 	cmake --install build; \
 	cd ../..
 endef
-
-
-test:
-	/home/tbaricau/Desktop/42--zappy/.env
-
 
 all: server client gfx
 
@@ -41,7 +36,7 @@ $(ENV):
 	mkdir -p "$(ENV)"
 
 install: $(ENV)
-	mkdir .tmp
+	mkdir -p .tmp
 	$(call github_install,nemtrif,utfcpp)
 	$(call github_install,Thomas-Baricault,str)
 	$(call github_install,Thomas-Baricault,uniconvert)
@@ -50,8 +45,10 @@ install: $(ENV)
 	$(call github_install,Thomas-Baricault,math)
 	rm -dfr .tmp
 
-uninstall:
-	rm -dfr "$(ENV)"
+format:
+	@python3 tools/format_cpp.py format
 
+format-check:
+	@python3 tools/format_cpp.py check
 
-.PHONY: all server client gfx clean fclean re install uninstall
+.PHONY: all server client gfx clean fclean re install format format-check

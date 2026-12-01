@@ -3,30 +3,27 @@
 
 #include <string>
 
-#include "Game.hpp"
-#include "Trantorian.hpp"
+#include "game/Game.hpp"
+#include "game/Trantorian.hpp"
 
 
 namespace protocol::commands
 {
 
-    class Command
-    {
+class Command
+{
 
-        public:
+    public :
+        virtual operator std::string() const = 0;
 
-            virtual operator std::string() const = 0;
-
-            virtual void execute(Game &aGame, Trantorian &aTrantorian) = 0;
-
-
-        protected:
-
-            int delay;
+        virtual void execute(game::Game &aGame, game::Trantorian &aTrantorian) = 0;
 
 
-            virtual std::string getName() = 0;
+    protected :
+        int delay;
 
-    };
 
-}
+        virtual std::string getName() = 0;
+};
+
+}  // namespace protocol::commands

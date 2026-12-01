@@ -3,15 +3,14 @@
 
 #include <tbaricault/sockets.hpp>
 
-#include "Trantorian.hpp"
+#include "game/Trantorian.hpp"
 
 
 class Client
     : public tbaricault::sockets::tcp::Client
 {
 
-    public:
-
+    public :
         using tbaricault::sockets::tcp::Client::Client;
 
 
@@ -25,8 +24,6 @@ class Client
         Client &operator=(Client &&aOther) noexcept = default;
 
 
-    private:
-
-        Trantorian mTrantorian;
-
+    private :
+        game::Trantorian mTrantorian;
 };

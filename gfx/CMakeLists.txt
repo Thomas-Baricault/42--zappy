@@ -26,6 +26,7 @@ project(${NAME}
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../bin")
@@ -36,8 +37,6 @@ separate_arguments(TARGETS)
 separate_arguments(SRC)
 
 
-list(TRANSFORM SRC REPLACE "^(.+)$" "src/\\1.cpp")
-
 add_executable(${NAME}
     ${SRC}
 )
@@ -45,7 +44,9 @@ add_executable(${NAME}
 
 target_include_directories(${NAME}
     PRIVATE
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../common>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../common/world>
         $<INSTALL_INTERFACE:include>
 )
 

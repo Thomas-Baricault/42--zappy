@@ -8,13 +8,11 @@
 namespace game
 {
 
-    class Game
-    {
+class Game
+{
 
-        private:
+    private :
+        Map mMap;
+};
 
-            Map mMap;
-
-    };
-
-}
+}  // namespace game

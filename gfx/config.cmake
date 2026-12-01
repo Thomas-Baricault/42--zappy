@@ -7,5 +7,5 @@ set(TARGETS
 )
 
 set(SRC
-    main
+    main.cpp
 )

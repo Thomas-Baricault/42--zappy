@@ -11,8 +11,7 @@ class Server
     : public tbaricault::sockets::tcp::Server<Client>
 {
 
-    public:
-
+    public :
         using tbaricault::sockets::tcp::Server<Client>::Server;
 
 
@@ -26,15 +25,12 @@ class Server
         Server &operator=(Server &&aOther) noexcept = default;
 
 
-    protected:
-
+    protected :
         virtual void _handleConnect(Client &aClient) override;
         virtual void _handleDisconnect(Client &aClient) override;
         virtual void _handleMessage(Client &aClient, std::string &aMessage) override;
 
 
-    private:
-
+    private :
         game::Game mGame;
-
 };

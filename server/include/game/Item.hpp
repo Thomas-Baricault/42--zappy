@@ -4,17 +4,16 @@
 namespace game
 {
 
-    enum class Item
-    {
+enum class Item
+{
 
-        Deraumere,
-        Food,
-        Linemate,
-        Mendiane,
-        Phiras,
-        Sibur,
-        Thystame,
+    Deraumere,
+    Food,
+    Linemate,
+    Mendiane,
+    Phiras,
+    Sibur,
+    Thystame,
+};
 
-    };
-
-}
+}  // namespace game

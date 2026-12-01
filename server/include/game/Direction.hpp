@@ -4,14 +4,13 @@
 namespace game
 {
 
-    enum class Direction
-    {
+enum class Direction
+{
 
-        East,
-        North,
-        South,
-        West,
+    East,
+    North,
+    South,
+    West,
+};
 
-    };
-
-}
+}  // namespace game

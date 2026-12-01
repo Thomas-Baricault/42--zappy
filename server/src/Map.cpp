@@ -1,18 +1,19 @@
-#include "Map.hpp"
+#include <utility>
 
+#include "game/Map.hpp"
+
+
+namespace game
+{
 
 Map::Map(Map &&aOther) noexcept
-    : mSize(aOther.mSize)
-    , mData(aOther.mData)
+    : mSize(std::move(aOther.mSize)), mData(std::move(aOther.mData))
 {
-    aOther.mSize = 0;
-    aOther.mData.clear();
     return;
 }
 
 Map::Map(const tbaricault::math::Vector2<int> &aSize)
-    : mSize(aSize)
-    , mData(aSize.y, std::vector<Trantorian *>(aSize.x, nullptr))
+    : mSize(aSize), mData(aSize.y, std::vector<Cell>(aSize.x))
 {
     return;
 }
@@ -21,9 +22,9 @@ Map &Map::operator=(Map &&aOther) noexcept
 {
     if (&aOther == this)
         return *this;
-    aOther.mSize = aOther.mSize;
-    aOther.mData = aOther.mData;
-    aOther.mSize = 0;
-    aOther.mData.clear();
+    mSize = std::move(aOther.mSize);
+    mData = std::move(aOther.mData);
     return *this;
 }
+
+}  // namespace game
