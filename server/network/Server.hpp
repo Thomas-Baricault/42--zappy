@@ -11,6 +11,7 @@ class Server
     : public tbaricault::sockets::tcp::Server<Client>
 {
     private :
+        int mTime;
         tbaricault::cli::Command mAiCli;
         tbaricault::cli::Command mGraphicCli;
         Game mGame;
@@ -24,10 +25,12 @@ class Server
         Server() noexcept = default;
         Server(const Server &) = delete;
         Server(Server &&aOther) noexcept = default;
-        Server(tbaricault::sockets::AddressFamily aFamily);
+        Server(int aTime);
 
         virtual ~Server() noexcept = default;
 
         Server &operator=(const Server &) = delete;
         Server &operator=(Server &&aOther) noexcept = default;
+
+        bool run();
 };

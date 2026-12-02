@@ -16,7 +16,10 @@ set(TARGETS
 
 set(SRC
     game/Map
+    network/Client
     network/Server
+    protocol/commands/AdvanceCommand
+    protocol/commands/AiCommand
     utils/NullBuffer
     main
 )

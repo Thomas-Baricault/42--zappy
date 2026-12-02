@@ -1,10 +1,13 @@
+#include <iostream>
+
 #include "../protocol/commands/AiCommand.hpp"
 #include "../utils/NullBuffer.hpp"
 #include "Server.hpp"
 
 
-Server::Server(tbaricault::sockets::AddressFamily aFamily)
-    : tbaricault::sockets::tcp::Server<Client>(aFamily)
+Server::Server(int aTime)
+    : tbaricault::sockets::tcp::Server<Client>(tbaricault::sockets::AddressFamily::IPv4)
+    , mTime(aTime)
     , mAiCli(false)
     , mGraphicCli(false)
 {
@@ -13,6 +16,11 @@ Server::Server(tbaricault::sockets::AddressFamily aFamily)
     return;
 }
 
+
+bool Server::run()
+{
+    return tbaricault::sockets::tcp::Server<Client>::run();
+}
 
 void Server::_handleConnect(Client &aClient)
 {
@@ -29,22 +37,22 @@ void Server::_handleDisconnect(Client &aClient)
 void Server::_handleMessage(Client &aClient, std::string &aMessage)
 {
     std::string vMessage = aClient.Parse(aMessage);
-    if (aMessage.empty())
+    std::cout << "in: " << vMessage << std::endl;
+    tbaricault::cli::Context context(vMessage);
+    if (context.getArgc() == 0)
+        std::cout << "[No data]" << std::endl;
+    if (context.getArgc() == 0)
         return;
-    tbaricault::cli::Context context(aMessage);
-    context.setOut(NullBuffer::mStream);
-    context.setErr(NullBuffer::mStream);
     try
     {
         this->mAiCli.reset();
         auto command = this->mAiCli.parse(context);
-        if (!AiCommand::GetAll().contains(command.getName()))
-            this->_handleDisconnect(aClient);
         aClient.PushCommand(AiCommand::GetAll().at(command.getName()).first(command));
     }
     catch (const tbaricault::cli::Command::ParsingError &)
     {
-        this->_handleDisconnect(aClient);
+        std::cout << "[Error while parsing]" << std::endl;
+        // this->_handleDisconnect(aClient);
     }
     return;
 }

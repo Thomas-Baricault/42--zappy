@@ -2,10 +2,13 @@
 
 #include <string>
 #include <tbaricault/cli.hpp>
+#include <queue>
 #include <unordered_map>
 
 #include "../../game/Game.hpp"
 #include "../../game/Trantorian.hpp"
+#include "../events/Event.hpp"
+#include "../responses/Response.hpp"
 
 
 class AiCommand
@@ -15,7 +18,7 @@ class AiCommand
             std::string,
             std::pair<
                 std::unique_ptr<AiCommand> (*)(tbaricault::cli::Command &),
-                tbaricault::cli::Command &
+                const tbaricault::cli::Command &
             >
         >;
 
@@ -35,5 +38,5 @@ class AiCommand
         AiCommand &operator=(const AiCommand &aOther) noexcept = default;
         AiCommand &operator=(AiCommand &&aOther) noexcept = default;
 
-        virtual void Execute(Game &aGame, Trantorian &aTrantorian) = 0;
+        virtual Response Execute(Game &aGame, Trantorian &aTrantorian, std::queue<Event>& aEvents) = 0;
 };

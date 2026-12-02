@@ -1,4 +1,5 @@
 #include <iostream>
+#include <span>
 #include <string>
 #include <tbaricault/cli.hpp>
 #include <tbaricault/sockets.hpp>
@@ -12,12 +13,11 @@ int callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
     int vPort = aCommand.getArg<tbaricault::cli::Optional<int>>("port");
     if (tbaricault::sockets::Runtime _{})
     {
-        Server vServer(tbaricault::sockets::AddressFamily::IPv4);
+        Server vServer(aCommand.getArg<tbaricault::cli::Optional<int>>("time"));
         if (!vServer.bind({"0.0.0.0", static_cast<uint16_t>(vPort)}))
             throw std::runtime_error("failed to bind");
         vOut << "Server binded at 0.0.0.0:" << vPort << std::endl;
-        while (vServer.run())
-            ;
+        vServer.run();
     }
     return 0;
 }
