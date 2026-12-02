@@ -1,7 +1,6 @@
 #include <iostream>
 
-#include "../protocol/commands/AiCommand.hpp"
-#include "../utils/NullBuffer.hpp"
+#include "../protocol/commands/BaseCommand.hpp"
 #include "Server.hpp"
 
 
@@ -11,15 +10,19 @@ Server::Server(int aTime)
     , mAiCli(false)
     , mGraphicCli(false)
 {
-    for (const auto &[_, data] : AiCommand::GetAll())
-        this->mAiCli.add(data.second);
+    for (const auto &[_, data] : BaseCommand::mAiCommands)
+        this->mAiCli.add(data.second());
+    for (const auto &[_, data] : BaseCommand::mGraphicCommands)
+        this->mGraphicCli.add(data.second());
     return;
 }
 
 
 bool Server::run()
 {
-    return tbaricault::sockets::tcp::Server<Client>::run();
+    while (tbaricault::sockets::tcp::Server<Client>::run())
+        ;
+    return false;
 }
 
 void Server::_handleConnect(Client &aClient)
@@ -47,7 +50,8 @@ void Server::_handleMessage(Client &aClient, std::string &aMessage)
     {
         this->mAiCli.reset();
         auto command = this->mAiCli.parse(context);
-        aClient.PushCommand(AiCommand::GetAll().at(command.getName()).first(command));
+        std::cout << "out: " << command.getName() << std::endl;
+        aClient.PushCommand(BaseCommand::mAiCommands.at(command.getName()).first(command));
     }
     catch (const tbaricault::cli::Command::ParsingError &)
     {

@@ -2,16 +2,16 @@
 
 #include <tbaricault/cli.hpp>
 
-#include "../../game/Game.hpp"
-#include "../../game/Trantorian.hpp"
-#include "AiCommand.hpp"
+// #include "../../game/Game.hpp"
+// #include "../../game/Trantorian.hpp"
+#include "Command.hpp"
 
 
 class AdvanceCommand
-    : public AiCommand
+    : public Command<AdvanceCommand, 7>
 {
     public :
-        using AiCommand::AiCommand;
+        using Command<AdvanceCommand, 7>::Command;
 
         AdvanceCommand() = delete;
         AdvanceCommand(const AdvanceCommand &aOther) noexcept = default;
@@ -22,8 +22,7 @@ class AdvanceCommand
         AdvanceCommand &operator=(const AdvanceCommand &aOther) noexcept = default;
         AdvanceCommand &operator=(AdvanceCommand &&aOther) noexcept = default;
 
-        static std::unique_ptr<AiCommand> NewInstance(tbaricault::cli::Command & aCommand);
         static const tbaricault::cli::Command &GetCli();
 
-        virtual Response Execute(Game &aGame, Trantorian &aTrantorian, std::queue<Event>& aEvents) override;
+        // virtual std::unique_ptr<Response> Execute(Game &aGame, Trantorian &aTrantorian, std::queue<Event>& aEvents) override;
 };

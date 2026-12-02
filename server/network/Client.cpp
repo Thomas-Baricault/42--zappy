@@ -13,7 +13,7 @@ std::string Client::Parse(std::string &aMessage)
     return vMessage;
 }
 
-void Client::PushCommand(std::unique_ptr<AiCommand> aCommand)
+void Client::PushCommand(std::unique_ptr<BaseCommand> aCommand)
 {
     if (this->mCommands.size() == 10)
         return;

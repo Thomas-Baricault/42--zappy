@@ -19,7 +19,6 @@ set(SRC
     network/Client
     network/Server
     protocol/commands/AdvanceCommand
-    protocol/commands/AiCommand
-    utils/NullBuffer
+    protocol/commands/BaseCommand
     main
 )

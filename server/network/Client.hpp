@@ -5,7 +5,7 @@
 #include <string>
 
 #include "../game/Trantorian.hpp"
-#include "../protocol/commands/AiCommand.hpp"
+#include "../protocol/commands/BaseCommand.hpp"
 
 
 class Client
@@ -13,7 +13,7 @@ class Client
 {
     private :
         std::string mBuffer;
-        std::queue<std::unique_ptr<AiCommand>> mCommands;
+        std::queue<std::unique_ptr<BaseCommand>> mCommands;
         Trantorian mTrantorian;
 
     public :
@@ -29,6 +29,6 @@ class Client
         Client &operator=(Client &&aOther) noexcept = default;
 
         std::string Parse(std::string &aMessage);
-        void PushCommand(std::unique_ptr<AiCommand> aCommand);
+        void PushCommand(std::unique_ptr<BaseCommand> aCommand);
         void Run(int t);
 };
