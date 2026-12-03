@@ -6,7 +6,7 @@
 
 struct Parameters
 {
-    std::string mTeamName;
-    std::uint16_t mPort = 0;
-    std::string mHostname = "localhost";
+        std::string mTeamName;
+        std::uint16_t mPort = 0;
+        std::string mHostname = "localhost";
 };
