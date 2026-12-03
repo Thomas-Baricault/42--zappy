@@ -13,6 +13,10 @@ endef
 
 all: server client gfx
 
+me: client clean
+	clear
+	cd bin/ && $$SHELL
+
 server:
 	make -C server all ENV=../.env
 
