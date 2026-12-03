@@ -1,5 +1,3 @@
-#include <iostream>
-
 #include "AdvanceCommand.hpp"
 
 
@@ -10,10 +8,10 @@ const tbaricault::cli::Command &AdvanceCommand::GetCli()
     return vCommand;
 }
 
-// std::unique_ptr<Response> AdvanceCommand::Execute(Game &aGame, Trantorian &aTrantorian, std::queue<Event>& aEvents)
-// {
-//     (void)aGame;
-//     (void)aTrantorian;
-//     (void)aEvents;
-//     return nullptr;
-// }
+std::unique_ptr<Response> AdvanceCommand::Execute(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, Trantorian &aTrantorian)
+{
+    (void)aEvents;
+    (void)aGame;
+    (void)aTrantorian;
+    return nullptr;
+}

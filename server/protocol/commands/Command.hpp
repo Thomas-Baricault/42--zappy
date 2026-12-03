@@ -5,7 +5,7 @@
 #include "BaseCommand.hpp"
 
 
-template<typename This, int Delay>
+template<typename This, int Delay = 0>
 class Command
     : public BaseCommand
 {

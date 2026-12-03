@@ -18,5 +18,17 @@ BaseCommand::BaseCommand(int aDelay, tbaricault::cli::Command aCommand) noexcept
 
 BaseCommand::operator std::string() const
 {
-    return static_cast<std::string>(this->mCommand);
+    return this->mCommand;
+}
+
+bool BaseCommand::IsReady() const noexcept
+{
+    return this->mDelay == 0;
+}
+
+int BaseCommand::Consume(int aTime) noexcept
+{
+    int vUsed = std::min(aTime, this->mDelay);
+    this->mDelay -= vUsed;
+    return aTime - vUsed;
 }

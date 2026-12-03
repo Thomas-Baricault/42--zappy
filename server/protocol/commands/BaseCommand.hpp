@@ -3,7 +3,13 @@
 #include <memory>
 #include <string>
 #include <tbaricault/cli.hpp>
+#include <queue>
 #include <unordered_map>
+
+#include "../../game/Game.hpp"
+#include "../../game/Trantorian.hpp"
+#include "../events/Event.hpp"
+#include "../responses/Response.hpp"
 
 
 class BaseCommand
@@ -39,7 +45,10 @@ class BaseCommand
 
         operator std::string() const;
 
-        // virtual std::unique_ptr<Response> Execute(Game &aGame, Trantorian &aTrantorian, std::queue<Event>& aEvents) = 0;
+        bool IsReady() const noexcept;
+
+        int Consume(int aTime) noexcept;
+        virtual std::unique_ptr<Response> Execute(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, Trantorian &aTrantorian) = 0;
 };
 
 

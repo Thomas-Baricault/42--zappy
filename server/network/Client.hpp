@@ -1,11 +1,14 @@
 #pragma once
 
+#include <memory>
 #include <tbaricault/sockets.hpp>
 #include <queue>
 #include <string>
 
+#include "../game/Game.hpp"
 #include "../game/Trantorian.hpp"
 #include "../protocol/commands/BaseCommand.hpp"
+#include "../protocol/events/Event.hpp"
 
 
 class Client
@@ -14,9 +17,19 @@ class Client
     private :
         std::string mBuffer;
         std::queue<std::unique_ptr<BaseCommand>> mCommands;
+        std::string mTeam;
         Trantorian mTrantorian;
 
     public :
+        enum class Type
+        {
+            Ai,
+            Graphic,
+            Unknown,
+        };
+
+        Type mType = Type::Unknown;
+
         using tbaricault::sockets::tcp::Client::Client;
 
         Client() noexcept = default;
@@ -28,7 +41,9 @@ class Client
         Client &operator=(const Client &) = delete;
         Client &operator=(Client &&aOther) noexcept = default;
 
-        std::string Parse(std::string &aMessage);
+        bool Parse(std::string &aMessage, std::string &aResult);
         void PushCommand(std::unique_ptr<BaseCommand> aCommand);
-        void Run(int t);
+        void Run(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, int aTime);
+        void InitAi(Game &aGame, std::string aTeam);
+        void InitGraphic(Game &aGame);
 };

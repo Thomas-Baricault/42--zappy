@@ -15,6 +15,7 @@ set(TARGETS
 )
 
 set(SRC
+    game/Game
     game/Map
     network/Client
     network/Server
