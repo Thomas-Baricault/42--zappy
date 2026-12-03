@@ -14,4 +14,5 @@ set(SRC
     Network/TcpConnection.cpp
     Protocol/LineReader.cpp
     Protocol/ServerHandshake.cpp
+    Protocol/ClientProtocol.cpp
 )

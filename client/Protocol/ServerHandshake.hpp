@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Network/TcpConnection.hpp"
+#include "../Network/TcpConnection.hpp"
 #include "Protocol/LineReader.hpp"
 
 
