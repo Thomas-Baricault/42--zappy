@@ -4,28 +4,12 @@ cmake_minimum_required(VERSION 3.20)
 include("${CMAKE_SOURCE_DIR}/config.cmake")
 
 
-if(ENV)
-
-    set(CMAKE_INSTALL_PREFIX
-        "${ENV}"
-        CACHE PATH "Install prefix"
-        FORCE
-    )
-
-    list(PREPEND CMAKE_PREFIX_PATH "${ENV}")
-    list(PREPEND CMAKE_INCLUDE_PATH "${ENV}/include")
-    list(PREPEND CMAKE_LIBRARY_PATH "${ENV}/lib")
-    list(PREPEND CMAKE_PROGRAM_PATH "${ENV}/bin")
-
-endif()
-
-
 project(${NAME}
     LANGUAGES CXX
 )
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+include(GNUInstallDirs)
 
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../bin")
@@ -36,7 +20,7 @@ separate_arguments(TARGETS)
 separate_arguments(SRC)
 
 
-list(TRANSFORM SRC REPLACE "^(.+)$" "src/\\1.cpp")
+list(TRANSFORM SRC REPLACE "^(.+)$" "\\1.cpp")
 
 add_executable(${NAME}
     ${SRC}
@@ -47,6 +31,12 @@ target_include_directories(${NAME}
     PRIVATE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
+)
+
+
+target_compile_features(${NAME}
+    PRIVATE
+        cxx_std_23
 )
 
 

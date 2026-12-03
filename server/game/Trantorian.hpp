@@ -1,6 +1,5 @@
 #pragma once
 
-
 #include <string>
 #include <unordered_map>
 
@@ -8,11 +7,14 @@
 #include "Item.hpp"
 
 
-namespace game
-{
-
 class Trantorian final
 {
+    private :
+        std::string mTeam;
+        Direction mDirection = Direction::East;
+        std::unordered_map<Item, int> mInventory;
+        // 1 food = survive 126 time units
+        int mFood = 10;
 
     public :
         Trantorian() = default;
@@ -24,15 +26,4 @@ class Trantorian final
 
         Trantorian &operator=(const Trantorian &) = delete;
         Trantorian &operator=(Trantorian &&aOther) noexcept = default;
-
-
-    private :
-        std::string mTeam;
-        Direction mDirection = Direction::East;
-        std::unordered_map<Item, int> mInventory;
-
-        // 1 food = survive 126 time units
-        int mFood = 10;
 };
-
-}  // namespace game
