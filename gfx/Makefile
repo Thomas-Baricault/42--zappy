@@ -1,7 +1,10 @@
 ENV ?=
 
 
-all: build
+all: web build
+
+web:
+	@npm --prefix web run build
 
 configure:
 	@cmake -S . -B build -DENV="$(ENV)"
@@ -15,4 +18,4 @@ clean:
 re: clean build
 
 
-.PHONY: all configure build clean re
+.PHONY: all web configure build clean re

@@ -1,0 +1,26 @@
+#pragma once
+
+#include <AppCore/App.h>
+#include <AppCore/Window.h>
+#include <AppCore/Platform.h>
+#include <Ultralight/platform/Platform.h>
+
+
+using namespace ultralight;
+
+class ZappyWindow : public WindowListener, public ViewListener
+{
+	private :
+		RefPtr<App> mApp;
+		RefPtr<Window> mWindow;
+		RefPtr<Panel> mPanel;
+
+	public :
+		ZappyWindow();
+		~ZappyWindow() noexcept = default;
+
+		void Run();
+		void OnClose(Window *aWindow) override;
+		void OnResize(Window *aWindow, double aWidth, double aHeight) override;
+		void OnAddConsoleMessage(View *aCaller, const ConsoleMessage &aMsg) override;
+};

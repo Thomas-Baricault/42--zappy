@@ -31,6 +31,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../bin")
 
+# Permet au binaire ../bin/gfx de trouver les .so d'Ultralight automatiquement
+set(CMAKE_BUILD_RPATH "${ULTRALIGHT_BIN}")
+set(CMAKE_INSTALL_RPATH "$ORIGIN/../gfx/lib/Ultralight/bin")
+set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
 
 separate_arguments(PACKAGES)
 separate_arguments(TARGETS)
@@ -41,6 +45,18 @@ add_executable(${NAME}
     ${SRC}
 )
 
+# SYSTEM ignore les warnings internes d'Ultralight malgré -Werror
+target_include_directories(${NAME}
+    SYSTEM PRIVATE
+        "${ULTRALIGHT_INC}"
+)
+
+add_custom_command(TARGET ${NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${ULTRALIGHT_DIR}/resources"
+        "${CMAKE_CURRENT_SOURCE_DIR}/web/dist/resources"
+    COMMENT "Copie de resources/ dans web/dist/resources"
+)
 
 target_include_directories(${NAME}
     PRIVATE

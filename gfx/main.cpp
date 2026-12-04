@@ -1,6 +1,9 @@
-int main(int aArgc, char **aArgv)
+#include "Window/ZappyWindow.hpp"
+
+int main()
 {
-    (void)aArgc;
-    (void)aArgv;
+    ZappyWindow vWindow;
+    vWindow.Run();
+
     return 0;
 }

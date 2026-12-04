@@ -29,6 +29,7 @@ clean:
 
 fclean: clean
 	@rm -dfr bin
+	@rm -dfr gfx/web/dist
 
 re: fclean all
 
