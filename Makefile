@@ -14,13 +14,13 @@ endef
 all: server client gfx
 
 server:
-	make -C server all ENV=../.env
+	make -C server all
 
 client:
-	make -C client all ENV=../.env
+	make -C client all
 
 gfx:
-	make -C gfx all ENV=../.env
+	make -C gfx all
 
 clean:
 	@make -C server clean
