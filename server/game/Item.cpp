@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include "Item.hpp"
 
 
@@ -5,6 +7,26 @@ Item::Item(Value aValue) noexcept
     : mValue(aValue)
 {
     return;
+}
+
+Item::Item(const std::string &aName)
+{
+    if (aName == "deraumere")
+        this->mValue = Value::Deraumere;
+    else if (aName == "nourriture")
+        this->mValue = Value::Food;
+    else if (aName == "linemate")
+        this->mValue = Value::Linemate;
+    else if (aName == "mendiane")
+        this->mValue = Value::Mendiane;
+    else if (aName == "phiras")
+        this->mValue = Value::Phiras;
+    else if (aName == "sibur")
+        this->mValue = Value::Sibur;
+    else if (aName == "thystame")
+        this->mValue = Value::Thystame;
+    else
+        throw std::runtime_error("invalid item name");
 }
 
 

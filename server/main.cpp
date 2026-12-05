@@ -77,6 +77,11 @@ int main(int argc, char **argv)
                         .setDefault(1)),
             std::span(argv + 1, argc - 1));
     }
+    catch (const std::bad_alloc &)
+    {
+        std::cerr << "Error: program ran out of memory" << std::endl;
+        return 1;
+    }
     catch (const std::exception &e)
     {
         std::cerr << "Error: " << e.what() << std::endl;

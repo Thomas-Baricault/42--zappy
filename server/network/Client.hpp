@@ -43,6 +43,6 @@ class Client final
         bool Parse(std::string &aMessage, std::string &aResult);
         void PushCommand(std::unique_ptr<BaseCommand> aCommand);
         void Run(std::queue<std::unique_ptr<Event>> &aEvents, int aTime);
-        void InitAi(Game &aGame, const std::string &aTeam);
+        void InitAi(Game &aGame, int aId, const std::string &aTeam);
         void InitGraphic(Game &aGame);
 };

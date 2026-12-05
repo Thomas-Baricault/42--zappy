@@ -15,11 +15,14 @@ set(TARGETS
 )
 
 set(SRC
+    game/Cell
     game/Direction
     game/Game
+    game/Inventory
     game/Item
     game/Map
     game/Trantorian
+    game/View
     network/Client
     network/Server
     protocol/commands/BaseCommand
@@ -37,5 +40,6 @@ set(SRC
     protocol/commands/CommandTake
     protocol/responses/ResponseKo
     protocol/responses/ResponseOk
+    protocol/responses/ResponseString
     main
 )

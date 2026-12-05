@@ -17,6 +17,7 @@ class Server final
         tbaricault::cli::Command mGraphicCli;
         int mTime;
         Game mGame;
+        int mId = 0;
 
     protected :
         virtual void _handleConnect(Client &aClient) override;

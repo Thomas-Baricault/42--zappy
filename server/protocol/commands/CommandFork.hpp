@@ -9,10 +9,10 @@
 
 
 class CommandFork final
-    : public Command<CommandFork, 7>
+    : public Command<CommandFork, 42>
 {
     public :
-        using Command<CommandFork, 7>::Command;
+        using Command<CommandFork, 42>::Command;
 
         static const tbaricault::cli::Command &GetCli();
 

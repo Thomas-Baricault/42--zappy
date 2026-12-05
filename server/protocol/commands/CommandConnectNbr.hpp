@@ -9,10 +9,10 @@
 
 
 class CommandConnectNbr final
-    : public Command<CommandConnectNbr, 7>
+    : public Command<CommandConnectNbr, 0>
 {
     public :
-        using Command<CommandConnectNbr, 7>::Command;
+        using Command<CommandConnectNbr, 0>::Command;
 
         static const tbaricault::cli::Command &GetCli();
 

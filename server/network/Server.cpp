@@ -26,7 +26,7 @@ Server::Server(int aTime, const std::vector<std::string> &aTeams, const tbaricau
 bool Server::Run()
 {
     std::queue<std::unique_ptr<Event>> vEvents;
-    while (tbaricault::sockets::tcp::Server<Client>::run())
+    while (tbaricault::sockets::tcp::Server<Client>::run(1))
     {
         for (auto &vClient : this->_clients)
             (*vClient).Run(vEvents, 1);
@@ -68,7 +68,7 @@ void Server::_handleMessage(Client &aClient, std::string &aMessage)
                     if (vMessage == "GRAPHIC")
                         aClient.InitGraphic(this->mGame);
                     else
-                        aClient.InitAi(this->mGame, vMessage);
+                        aClient.InitAi(this->mGame, this->mId++, vMessage);
                     break;
                 }
                 case Client::Type::Ai:
@@ -77,7 +77,7 @@ void Server::_handleMessage(Client &aClient, std::string &aMessage)
                     tbaricault::cli::Context vContext(vMessage);
                     if (vContext.getArgc() == 0)
                     {
-                        std::cerr << "[No data]" << std::endl;
+                        aClient.close();
                         break;
                     }
                     if (aClient.mType == Client::Type::Ai)
@@ -98,7 +98,7 @@ void Server::_handleMessage(Client &aClient, std::string &aMessage)
         }
         catch (const tbaricault::cli::Command::ParsingError &)
         {
-            std::cerr << "[Error while parsing]" << std::endl;
+            aClient.close();
         }
     }
     return;

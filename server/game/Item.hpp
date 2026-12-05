@@ -23,6 +23,7 @@ class Item final
         Item(const Item &aOther) noexcept = default;
         Item(Item &&aOther) noexcept = default;
         Item(Value aValue) noexcept;
+        Item(const std::string &aName);
 
         ~Item() noexcept = default;
 

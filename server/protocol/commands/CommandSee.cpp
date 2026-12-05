@@ -1,3 +1,4 @@
+#include "../responses/ResponseString.hpp"
 #include "CommandSee.hpp"
 
 
@@ -11,6 +12,5 @@ const tbaricault::cli::Command &CommandSee::GetCli()
 std::unique_ptr<Response> CommandSee::Execute(std::queue<std::unique_ptr<Event>> &aEvents, Trantorian &aTrantorian)
 {
     (void)aEvents;
-    (void)aTrantorian;
-    return nullptr;
+    return std::make_unique<ResponseString>(aTrantorian.GetView());
 }

@@ -1,6 +1,5 @@
 #include <tbaricault/uniconvert.hpp>
 
-#include "../protocol/responses/ResponseKo.hpp"
 #include "Client.hpp"
 
 
@@ -41,15 +40,16 @@ void Client::Run(std::queue<std::unique_ptr<Event>> &aEvents, int aTime)
     return;
 }
 
-void Client::InitAi(Game &aGame, const std::string &aTeam)
+void Client::InitAi(Game &aGame, int aId, const std::string &aTeam)
 {
-    if (!aGame.mTeams.contains(aTeam))
+    if (!aGame.GetTeams().contains(aTeam))
     {
-        this->send(ResponseKo());
+        this->close();
         return;
     }
     this->mType = Type::Ai;
-    this->mTrantorian = std::make_shared<Trantorian>(aGame, aTeam);
+    this->mTrantorian = std::make_shared<Trantorian>(aGame, aId, aTeam);
+    aGame.Register(this->mTrantorian);
     // TODO <nb-client>\n
     this->send(tbaricault::uniconvert::convert<tbaricault::math::Vector2<int>, std::string>((*this->mTrantorian).GetPos()) + '\n');
     return;

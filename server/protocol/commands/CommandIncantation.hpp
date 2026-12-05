@@ -9,10 +9,10 @@
 
 
 class CommandIncantation final
-    : public Command<CommandIncantation, 7>
+    : public Command<CommandIncantation, 300>
 {
     public :
-        using Command<CommandIncantation, 7>::Command;
+        using Command<CommandIncantation, 300>::Command;
 
         static const tbaricault::cli::Command &GetCli();
 

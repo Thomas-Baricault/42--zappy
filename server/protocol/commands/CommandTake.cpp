@@ -1,3 +1,5 @@
+#include "../responses/ResponseKo.hpp"
+#include "../responses/ResponseOk.hpp"
 #include "CommandTake.hpp"
 
 
@@ -13,6 +15,8 @@ const tbaricault::cli::Command &CommandTake::GetCli()
 std::unique_ptr<Response> CommandTake::Execute(std::queue<std::unique_ptr<Event>> &aEvents, Trantorian &aTrantorian)
 {
     (void)aEvents;
-    (void)aTrantorian;
-    return nullptr;
+    if (aTrantorian.Take(this->mCommand.getArg("object")))
+        return std::make_unique<ResponseOk>();
+    else
+        return std::make_unique<ResponseKo>();
 }
