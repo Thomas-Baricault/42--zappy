@@ -1,6 +1,7 @@
 #pragma once
 
 #include <tbaricault/cli.hpp>
+#include <tbaricault/math.hpp>
 #include <tbaricault/sockets.hpp>
 #include <vector>
 
@@ -8,7 +9,7 @@
 #include "../game/Game.hpp"
 
 
-class Server
+class Server final
     : public tbaricault::sockets::tcp::Server<Client>
 {
     private :
@@ -26,7 +27,7 @@ class Server
         Server() noexcept = default;
         Server(const Server &) = delete;
         Server(Server &&aOther) noexcept = default;
-        Server(int aTime, const std::vector<std::string> &aTeams);
+        Server(int aTime, const std::vector<std::string> &aTeams, const tbaricault::math::Vector2<int> &aSize);
 
         virtual ~Server() noexcept = default;
 

@@ -1,8 +1,12 @@
 #include "Game.hpp"
 
 
-Game::Game(const std::vector<std::string> &aTeams)
+Game::Game(const std::vector<std::string> &aTeams, const tbaricault::math::Vector2<int> &aSize)
+    : mRand(std::random_device{}())
+    , mMap(aSize)
 {
+    if (aTeams.empty())
+        throw std::runtime_error("there must be at least one team");
     for (const auto &vTeam : aTeams)
     {
         if (this->mTeams.contains(vTeam))
@@ -11,4 +15,10 @@ Game::Game(const std::vector<std::string> &aTeams)
         this->mTeams.insert(vTeam);
     }
     return;
+}
+
+
+int Game::RandInt(int aMin, int aMax)
+{
+    return std::uniform_int_distribution<>(aMin, aMax)(this->mRand);
 }

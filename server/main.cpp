@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <tbaricault/cli.hpp>
+#include <tbaricault/math.hpp>
 #include <tbaricault/sockets.hpp>
 
 #include "network/Server.hpp"
@@ -16,7 +17,11 @@ int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
     {
         Server vServer(
             aCommand.getArg<tbaricault::cli::Optional<int>>("time"),
-            aCommand.getArg<tbaricault::cli::Multiple<std::string>>("teams")
+            aCommand.getArg<tbaricault::cli::Multiple<std::string>>("teams"),
+            tbaricault::math::Vector2<int>(
+                aCommand.getArg<tbaricault::cli::Optional<int>>("width"),
+                aCommand.getArg<tbaricault::cli::Optional<int>>("height")
+            )
         );
         if (!vServer.bind({"0.0.0.0", static_cast<uint16_t>(vPort)}))
             throw std::runtime_error("failed to bind");
@@ -68,7 +73,8 @@ int main(int argc, char **argv)
                         .setName("time")
                         .setShort('t')
                         .setValueName("t")
-                        .setDescription("Time unit divider (the greater t is, the faster the game will go)")),
+                        .setDescription("Time unit divider (the greater t is, the faster the game will go)")
+                        .setDefault(1)),
             std::span(argv + 1, argc - 1));
     }
     catch (const std::exception &e)

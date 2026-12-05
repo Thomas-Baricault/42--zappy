@@ -6,7 +6,7 @@
 #include "Trantorian.hpp"
 
 
-class Cell
+class Cell final
 {
 
     private :

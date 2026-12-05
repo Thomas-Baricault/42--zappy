@@ -1,3 +1,6 @@
+#include <tbaricault/uniconvert.hpp>
+
+#include "../protocol/responses/ResponseKo.hpp"
 #include "Client.hpp"
 
 
@@ -21,7 +24,7 @@ void Client::PushCommand(std::unique_ptr<BaseCommand> aCommand)
     return;
 }
 
-void Client::Run(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, int aTime)
+void Client::Run(std::queue<std::unique_ptr<Event>> &aEvents, int aTime)
 {
     while (aTime && !this->mCommands.empty())
     {
@@ -29,7 +32,7 @@ void Client::Run(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, int a
         aTime = vCommand.Consume(aTime);
         if (vCommand.IsReady())
         {
-            std::unique_ptr<Response> vResponse = vCommand.Execute(aEvents, aGame, this->mTrantorian);
+            std::unique_ptr<Response> vResponse = vCommand.Execute(aEvents, *this->mTrantorian);
             this->mCommands.pop();
             if (vResponse)
                 this->send(static_cast<std::string>(*vResponse) + '\n');
@@ -38,15 +41,17 @@ void Client::Run(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, int a
     return;
 }
 
-void Client::InitAi(Game &aGame, std::string aTeam)
+void Client::InitAi(Game &aGame, const std::string &aTeam)
 {
     if (!aGame.mTeams.contains(aTeam))
     {
-        this->send("Error: invalid team name");
+        this->send(ResponseKo());
         return;
     }
     this->mType = Type::Ai;
-    this->mTeam = aTeam;
+    this->mTrantorian = std::make_shared<Trantorian>(aGame, aTeam);
+    // TODO <nb-client>\n
+    this->send(tbaricault::uniconvert::convert<tbaricault::math::Vector2<int>, std::string>((*this->mTrantorian).GetPos()) + '\n');
     return;
 }
 

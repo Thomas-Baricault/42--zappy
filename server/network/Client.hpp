@@ -11,14 +11,13 @@
 #include "../protocol/events/Event.hpp"
 
 
-class Client
+class Client final
     : public tbaricault::sockets::tcp::Client
 {
     private :
         std::string mBuffer;
         std::queue<std::unique_ptr<BaseCommand>> mCommands;
-        std::string mTeam;
-        Trantorian mTrantorian;
+        std::shared_ptr<Trantorian> mTrantorian;
 
     public :
         enum class Type
@@ -43,7 +42,7 @@ class Client
 
         bool Parse(std::string &aMessage, std::string &aResult);
         void PushCommand(std::unique_ptr<BaseCommand> aCommand);
-        void Run(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, int aTime);
-        void InitAi(Game &aGame, std::string aTeam);
+        void Run(std::queue<std::unique_ptr<Event>> &aEvents, int aTime);
+        void InitAi(Game &aGame, const std::string &aTeam);
         void InitGraphic(Game &aGame);
 };

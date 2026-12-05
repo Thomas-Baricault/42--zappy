@@ -12,6 +12,15 @@ class Command
     public:
         using BaseCommand::BaseCommand;
 
+        Command() = delete;
+        Command(const Command &aOther) noexcept = default;
+        Command(Command &&aOther) noexcept = default;
+
+        virtual ~Command() = default;
+
+        Command &operator=(const Command &aOther) noexcept = default;
+        Command &operator=(Command &&aOther) noexcept = default;
+
         static std::unique_ptr<BaseCommand> NewInstance(tbaricault::cli::Command &aCommand);
         static const std::string &GetName() noexcept;
 };

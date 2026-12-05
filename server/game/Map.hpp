@@ -13,7 +13,7 @@ class Map final
         std::vector<std::vector<Cell>> mData;
 
     public :
-        Map() = default;
+        Map() noexcept = default;
         Map(const Map &) = delete;
         Map(Map &&aOther) noexcept;
         Map(const tbaricault::math::Vector2<int> &aSize);
@@ -22,4 +22,11 @@ class Map final
 
         Map &operator=(const Map &) = delete;
         Map &operator=(Map &&aOther) noexcept;
+
+        const Cell& operator[](const tbaricault::math::Vector2<int> &aPos) const;
+        Cell& operator[](const tbaricault::math::Vector2<int> &aPos);
+
+        const tbaricault::math::Vector2<int> &GetSize() const noexcept;
+
+        tbaricault::math::Vector2<int> Clamp(tbaricault::math::Vector2<int> aPos) const noexcept;
 };

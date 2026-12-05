@@ -6,12 +6,12 @@
 #include "Server.hpp"
 
 
-Server::Server(int aTime, const std::vector<std::string> &aTeams)
+Server::Server(int aTime, const std::vector<std::string> &aTeams, const tbaricault::math::Vector2<int> &aSize)
     : tbaricault::sockets::tcp::Server<Client>(tbaricault::sockets::AddressFamily::IPv4)
     , mAiCli(false)
     , mGraphicCli(false)
     , mTime(aTime)
-    , mGame(aTeams)
+    , mGame(aTeams, aSize)
 {
     for (const auto &[_, vData] : BaseCommand::mAiCommands)
         this->mAiCli.add(vData.second());
@@ -29,7 +29,7 @@ bool Server::Run()
     while (tbaricault::sockets::tcp::Server<Client>::run())
     {
         for (auto &vClient : this->_clients)
-            (*vClient).Run(vEvents, this->mGame, 1);
+            (*vClient).Run(vEvents, 1);
         while (!vEvents.empty())
         {
             for (auto &vClient : this->_clients)

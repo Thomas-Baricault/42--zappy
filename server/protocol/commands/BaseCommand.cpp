@@ -1,9 +1,31 @@
-#include "AdvanceCommand.hpp"
 #include "BaseCommand.hpp"
+#include "CommandAdvance.hpp"
+#include "CommandBroadcast.hpp"
+#include "CommandConnectNbr.hpp"
+#include "CommandDrop.hpp"
+#include "CommandFork.hpp"
+#include "CommandIncantation.hpp"
+#include "CommandInventory.hpp"
+#include "CommandKick.hpp"
+#include "CommandLeft.hpp"
+#include "CommandRight.hpp"
+#include "CommandSee.hpp"
+#include "CommandTake.hpp"
 
 
 BaseCommand::Data BaseCommand::mAiCommands = BaseCommand::GetData<
-    AdvanceCommand
+    CommandAdvance,
+    CommandBroadcast,
+    CommandConnectNbr,
+    CommandDrop,
+    CommandFork,
+    CommandIncantation,
+    CommandInventory,
+    CommandKick,
+    CommandLeft,
+    CommandRight,
+    CommandSee,
+    CommandTake
 >();
 
 BaseCommand::Data BaseCommand::mGraphicCommands = BaseCommand::GetData<
