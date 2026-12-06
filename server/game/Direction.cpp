@@ -73,7 +73,7 @@ Direction Direction::Left() const noexcept
         case Value::West:
             return Value::South;
     }
-    return Value::North;
+    return Value::East;
 }
 
 Direction Direction::Right() const noexcept
@@ -89,7 +89,23 @@ Direction Direction::Right() const noexcept
         case Value::West:
             return Value::North;
     }
-    return Value::North;
+    return Value::East;
+}
+
+Direction Direction::Opposite() const noexcept
+{
+    switch (this->mValue)
+    {
+        case Value::East:
+            return Value::West;
+        case Value::North:
+            return Value::South;
+        case Value::South:
+            return Value::North;
+        case Value::West:
+            return Value::East;
+    }
+    return Value::East;
 }
 
 tbaricault::math::Vector2<int> Direction::Vector() const noexcept

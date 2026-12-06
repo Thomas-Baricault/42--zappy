@@ -28,6 +28,11 @@ Map &Game::GetMap() noexcept
     return this->mMap;
 }
 
+const std::unordered_map<int, std::shared_ptr<Trantorian>> &Game::GetTrantorians() const noexcept
+{
+    return this->mTrantorians;
+}
+
 std::shared_ptr<Trantorian> Game::GetTrantorian(int aId) const noexcept
 {
     if (this->mTrantorians.contains(aId))

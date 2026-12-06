@@ -1,10 +1,14 @@
+#include <tbaricault/uniconvert.hpp>
+
+#include "../network/Client.hpp"
 #include "Game.hpp"
 #include "Item.hpp"
 #include "Trantorian.hpp"
 
 
-Trantorian::Trantorian(Game &aGame, int aId, std::string aTeam) noexcept
-    : mGame(aGame)
+Trantorian::Trantorian(Client &aClient, Game &aGame, int aId, std::string aTeam) noexcept
+    : mClient(aClient)
+    , mGame(aGame)
     , mId(aId)
     , mTeam(std::move(aTeam))
     , mDirection(aGame.RandInt(0, 3))
@@ -66,10 +70,7 @@ void Trantorian::Right() noexcept
 
 void Trantorian::Advance() noexcept
 {
-    this->mGame.GetMap()[this->mPos].GetTrantorians().erase(this->mId);
-    this->mPos += this->mDirection.Vector();
-    this->mPos = this->mGame.GetMap().Clamp(this->mPos);
-    this->mGame.GetMap()[this->mPos].GetTrantorians().insert(this->mId);
+    this->Move(this->mDirection);
     return;
 }
 
@@ -103,5 +104,57 @@ bool Trantorian::Drop(const std::string &aItem)
     catch(const std::runtime_error &)
     {
         return false;
+    }
+}
+
+void Trantorian::Kick()
+{
+    std::set<int> vPlayers = this->mGame.GetMap()[this->mPos].GetTrantorians();
+    for (auto vId : vPlayers)
+        if (vId != this->mId)
+            (*this->mGame.GetTrantorian(vId)).Move(this->mDirection, true);
+    return;
+}
+
+void Trantorian::Move(Direction aDirection, bool aNotify)
+{
+    this->mGame.GetMap()[this->mPos].GetTrantorians().erase(this->mId);
+    this->mPos += aDirection.Vector();
+    this->mPos = this->mGame.GetMap().Clamp(this->mPos);
+    this->mGame.GetMap()[this->mPos].GetTrantorians().insert(this->mId);
+    if (aNotify)
+        this->mClient.send("deplacement " + static_cast<std::string>(aDirection.Opposite()) + '\n');
+    return;
+}
+
+void Trantorian::Broadcast(const std::string &aMessage)
+{
+    for (const auto &[vId, vPtr] : this->mGame.GetTrantorians())
+    {
+        if (vId == this->mId)
+            continue;
+        Trantorian &vOther = *vPtr;
+        int vFrom;
+        if (vOther.mPos == this->mPos)
+            vFrom = 0;
+        else
+        {
+            tbaricault::math::Vector2<int> vDistance = vOther.mPos - this->mPos;
+            tbaricault::math::Vector2<int> vSize = this->mGame.GetMap().GetSize();
+            vDistance.x -= vSize.x * std::round(vDistance.x / vSize.x);
+            vDistance.y -= vSize.y * std::round(vDistance.y / vSize.y);
+            if (std::abs(vDistance.x) == std::abs(vDistance.y))
+            {
+                if (vDistance.x < 0)
+                    vFrom = vDistance.y < 0 ? 4 : 6;
+                else
+                    vFrom = vDistance.y < 0 ? 2 : 8;
+            }
+            else if (std::abs(vDistance.x) > std::abs(vDistance.y))
+                vFrom = vDistance.x < 0 ? 5 : 1;
+            else
+                vFrom = vDistance.y < 0 ? 3 : 7;
+            vOther.mClient.send("message " + tbaricault::uniconvert::convert<int, std::string>(vFrom) + ',' + aMessage);
+        }
     }
 }

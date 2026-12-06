@@ -1,6 +1,7 @@
 #pragma once
 
-#include <tbaricault/cli.hpp>
+#include <queue>
+#include <string>
 #include <tbaricault/math.hpp>
 #include <tbaricault/sockets.hpp>
 #include <vector>
@@ -13,10 +14,9 @@ class Server final
     : public tbaricault::sockets::tcp::Server<Client>
 {
     private :
-        tbaricault::cli::Command mAiCli;
-        tbaricault::cli::Command mGraphicCli;
         int mTime;
         Game mGame;
+        std::queue<std::string> mEvents;
         int mId = 0;
 
     protected :
@@ -34,6 +34,12 @@ class Server final
 
         Server &operator=(const Server &) = delete;
         Server &operator=(Server &&aOther) noexcept = default;
+
+        Game &GetGame() noexcept;
+
+        int GenId() noexcept;
+
+        void PushEvent(std::string aEvent);
 
         bool Run();
 };

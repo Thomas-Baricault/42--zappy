@@ -33,6 +33,7 @@ class Game
 
         const std::set<std::string> &GetTeams() const noexcept;
         Map &GetMap() noexcept;
+        const std::unordered_map<int, std::shared_ptr<Trantorian>> &GetTrantorians() const noexcept;
         std::shared_ptr<Trantorian> GetTrantorian(int aId) const noexcept;
 
         void Register(std::shared_ptr<Trantorian> aTrantorian);

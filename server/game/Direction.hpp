@@ -33,5 +33,6 @@ class Direction final
 
         Direction Left() const noexcept;
         Direction Right() const noexcept;
+        Direction Opposite() const noexcept;
         tbaricault::math::Vector2<int> Vector() const noexcept;
 };

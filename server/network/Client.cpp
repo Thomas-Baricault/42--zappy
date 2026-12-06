@@ -1,63 +1,166 @@
 #include <tbaricault/uniconvert.hpp>
 
+#include "../protocol/Response.hpp"
 #include "Client.hpp"
+#include "Server.hpp"
 
 
-bool Client::Parse(std::string &aMessage, std::string &aResult)
+tbaricault::cli::Command &Client::AiCli()
+{
+    static tbaricault::cli::Command vCli = tbaricault::cli::Command(false)
+        .add(std::move(Command::Advance().GetCommand()))
+        .add(std::move(Command::Broadcast().GetCommand()))
+        .add(std::move(Command::ConnectNbr().GetCommand()))
+        .add(std::move(Command::Drop().GetCommand()))
+        .add(std::move(Command::Fork().GetCommand()))
+        .add(std::move(Command::Incantation().GetCommand()))
+        .add(std::move(Command::Inventory().GetCommand()))
+        .add(std::move(Command::Kick().GetCommand()))
+        .add(std::move(Command::Left().GetCommand()))
+        .add(std::move(Command::Right().GetCommand()))
+        .add(std::move(Command::See().GetCommand()))
+        .add(std::move(Command::Take().GetCommand()));
+    return vCli;
+}
+
+tbaricault::cli::Command &Client::GraphicCli()
+{
+    static tbaricault::cli::Command vCli = tbaricault::cli::Command(false);
+    return vCli;
+}
+
+void Client::Parse(Server &aServer, std::string &aMessage)
 {
     this->mBuffer += aMessage;
     // TODO buffer max size
-    std::size_t i = this->mBuffer.find('\n');
-    if (i == std::string::npos)
-        return false;
-    aResult = this->mBuffer.substr(0, i);
-    this->mBuffer.erase(0, i + 1);
-    return true;
+    while (*this)
+    {
+        std::size_t i = this->mBuffer.find('\n');
+        if (i == std::string::npos)
+            break;
+        aMessage = this->mBuffer.substr(0, i);
+        this->mBuffer.erase(0, i + 1);
+        try
+        {
+            switch (this->mType)
+            {
+                case Type::Unknown:
+                {
+                    if (aMessage == "GRAPHIC")
+                        this->mType = Type::Graphic;
+                    else if (!aServer.GetGame().GetTeams().contains(aMessage))
+                        this->close();
+                    else
+                    {
+                        this->mType = Type::Ai;
+                        this->mTrantorian = std::make_shared<Trantorian>(*this, aServer.GetGame(), aServer.GenId(), aMessage);
+                        aServer.GetGame().Register(this->mTrantorian);
+                        // TODO <nb-client>\n
+                        this->send(tbaricault::uniconvert::convert<tbaricault::math::Vector2<int>, std::string>((*this->mTrantorian).GetPos()) + '\n');
+                    }
+                    break;
+                }
+                case Client::Type::Ai:
+                case Client::Type::Graphic:
+                {
+                    tbaricault::cli::Context vContext(aMessage);
+                    if (vContext.getArgc() == 0)
+                    {
+                        this->close();
+                        break;
+                    }
+                    tbaricault::cli::Command &vCli = this->mType == Client::Type::Ai
+                        ? Client::AiCli()
+                        : Client::GraphicCli();
+                    vCli.reset();
+                    tbaricault::cli::Command &vCommand = vCli.parse(vContext);
+                    if (this->mCommands.size() < 10)
+                        this->mCommands.push(vCommand);
+                    break;
+                }
+            }
+        }
+        catch (const tbaricault::cli::Command::ParsingError &)
+        {
+            this->close();
+        }
+    }
 }
 
-void Client::PushCommand(std::unique_ptr<BaseCommand> aCommand)
-{
-    if (this->mCommands.size() == 10)
-        return;
-    this->mCommands.push(std::move(aCommand));
-    return;
-}
-
-void Client::Run(std::queue<std::unique_ptr<Event>> &aEvents, int aTime)
+void Client::Run(Server &aServer, int aTime)
 {
     while (aTime && !this->mCommands.empty())
     {
-        auto &vCommand = *this->mCommands.front();
+        Command &vCommand = this->mCommands.front();
         aTime = vCommand.Consume(aTime);
         if (vCommand.IsReady())
         {
-            std::unique_ptr<Response> vResponse = vCommand.Execute(aEvents, *this->mTrantorian);
+            std::string vResponse = this->Execute(aServer, vCommand);
             this->mCommands.pop();
-            if (vResponse)
-                this->send(static_cast<std::string>(*vResponse) + '\n');
+            if (!vResponse.empty())
+                this->send(vResponse + '\n');
         }
     }
     return;
 }
 
-void Client::InitAi(Game &aGame, int aId, const std::string &aTeam)
+std::string Client::Execute(Server &aServer, const Command &aCommand)
 {
-    if (!aGame.GetTeams().contains(aTeam))
+    (void)aServer;
+    const tbaricault::cli::Command &vCommand = aCommand.GetCommand();
+    const std::string &vName = vCommand.getName();
+    if (vName == "avance")
     {
-        this->close();
-        return;
+        (*this->mTrantorian).Advance();
+        return Response::Ok();
     }
-    this->mType = Type::Ai;
-    this->mTrantorian = std::make_shared<Trantorian>(aGame, aId, aTeam);
-    aGame.Register(this->mTrantorian);
-    // TODO <nb-client>\n
-    this->send(tbaricault::uniconvert::convert<tbaricault::math::Vector2<int>, std::string>((*this->mTrantorian).GetPos()) + '\n');
-    return;
-}
-
-void Client::InitGraphic(Game &aGame)
-{
-    this->mType = Type::Graphic;
-    (void)aGame;
-    return;
+    if (vName == "broadcast")
+    {
+        (*this->mTrantorian).Broadcast(vCommand.getArg("message"));
+        return Response::Ok();
+    }
+    if (vName == "connect_nbr")
+    {
+        return "";
+    }
+    if (vName == "pose")
+    {
+        return (*this->mTrantorian).Drop(vCommand.getArg("object"))
+            ? Response::Ok()
+            : Response::Ko();
+    }
+    if (vName == "fork")
+    {
+        return "";
+    }
+    if (vName == "incantation")
+    {
+        return "";
+    }
+    if (vName == "inventaire")
+        return (*this->mTrantorian).GetInventory();
+    if (vName == "expulse")
+    {
+        (*this->mTrantorian).Kick();
+        return Response::Ok();
+    }
+    if (vName == "gauche")
+    {
+        (*this->mTrantorian).Left();
+        return Response::Ok();
+    }
+    if (vName == "droite")
+    {
+        (*this->mTrantorian).Right();
+        return Response::Ok();
+    }
+    if (vName == "voir")
+        return (*this->mTrantorian).GetView();
+    if (vName == "prend")
+    {
+        return (*this->mTrantorian).Take(vCommand.getArg("object"))
+            ? Response::Ok()
+            : Response::Ko();
+    }
+    return "[ERROR]";
 }

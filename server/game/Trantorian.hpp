@@ -8,12 +8,14 @@
 #include "View.hpp"
 
 
+class Client;
 class Game;
 
 
 class Trantorian final
 {
     private :
+        Client &mClient;
         Game &mGame;
         int mId;
         std::string mTeam;
@@ -28,7 +30,7 @@ class Trantorian final
         Trantorian() = delete;
         Trantorian(const Trantorian &) = delete;
         Trantorian(Trantorian &&aOther) noexcept = default;
-        Trantorian(Game &aGame, int aId, std::string aTeam) noexcept;
+        Trantorian(Client &aClient, Game &aGame, int aId, std::string aTeam) noexcept;
 
         ~Trantorian();
 
@@ -47,4 +49,7 @@ class Trantorian final
         void Advance() noexcept;
         bool Take(const std::string &aItem);
         bool Drop(const std::string &aItem);
+        void Kick();
+        void Move(Direction aDirection, bool aNotify = false);
+        void Broadcast(const std::string &aMessage);
 };
