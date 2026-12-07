@@ -2,8 +2,8 @@
 
 int main()
 {
-    ZappyWindow vWindow;
-    vWindow.Run();
+	ZappyWindow vWindow;
+	vWindow.Run();
 
-    return 0;
+	return 0;
 }

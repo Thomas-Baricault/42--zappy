@@ -8,7 +8,7 @@
 
 using namespace ultralight;
 
-class ZappyWindow : public WindowListener, public ViewListener
+class ZappyWindow : public AppListener, public WindowListener, public ViewListener
 {
 	private :
 		RefPtr<App> mApp;
@@ -17,9 +17,11 @@ class ZappyWindow : public WindowListener, public ViewListener
 
 	public :
 		ZappyWindow();
-		~ZappyWindow() noexcept = default;
+		~ZappyWindow() noexcept override;
 
 		void Run();
+		void Quit();
+		void OnUpdate() override;
 		void OnClose(Window *aWindow) override;
 		void OnResize(Window *aWindow, double aWidth, double aHeight) override;
 		void OnAddConsoleMessage(View *aCaller, const ConsoleMessage &aMsg) override;
