@@ -17,10 +17,11 @@ set(TARGETS
 set(SRC
     game/Cell
     game/Direction
-    game/Game
     game/Inventory
     game/Item
     game/Map
+    game/Random
+    game/Team
     game/Trantorian
     game/View
     network/Client

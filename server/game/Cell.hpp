@@ -5,6 +5,9 @@
 #include "Inventory.hpp"
 
 
+class Trantorian;
+
+
 class Cell final
 {
 

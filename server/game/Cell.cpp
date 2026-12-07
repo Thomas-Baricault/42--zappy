@@ -1,4 +1,5 @@
 #include "Cell.hpp"
+#include "Trantorian.hpp"
 
 
 Inventory &Cell::GetItems() noexcept

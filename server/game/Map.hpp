@@ -13,10 +13,11 @@ class Map final
         std::vector<std::vector<Cell>> mData;
 
     public :
+        static Map &Instance();
+
         Map() noexcept = default;
         Map(const Map &) = delete;
         Map(Map &&aOther) noexcept;
-        Map(const tbaricault::math::Vector2<int> &aSize);
 
         ~Map() noexcept = default;
 
@@ -29,4 +30,6 @@ class Map final
         const tbaricault::math::Vector2<int> &GetSize() const noexcept;
 
         tbaricault::math::Vector2<int> Clamp(tbaricault::math::Vector2<int> aPos) const noexcept;
+
+        void Resize(const tbaricault::math::Vector2<int> &aSize);
 };

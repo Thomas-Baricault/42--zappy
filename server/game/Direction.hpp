@@ -17,6 +17,8 @@ class Direction final
 
         Value mValue;
 
+        static Direction Random() noexcept;
+
         Direction() = delete;
         Direction(const Direction &aOther) noexcept = default;
         Direction(Direction &&aOther) noexcept = default;
@@ -30,7 +32,6 @@ class Direction final
 
         operator Value() const noexcept;
         operator std::string() const;
-
         Direction Left() const noexcept;
         Direction Right() const noexcept;
         Direction Opposite() const noexcept;

@@ -1,15 +1,21 @@
 #include "Cell.hpp"
+#include "Map.hpp"
 #include "Trantorian.hpp"
 #include "View.hpp"
 
 
-View::View(Map &aMap, const Trantorian &aTrantorian)
+View::View(const Trantorian &aTrantorian)
 {
     for (int i = 0; i <= aTrantorian.GetLevel(); i++)
     {
         for (int j = -i; j <= i; j++)
         {
-            Cell &vCell = aMap[aMap.Clamp(aTrantorian.GetDirection().Vector() * i + aTrantorian.GetDirection().Left().Vector() * j)];
+            Cell &vCell = Map::Instance()[
+                Map::Instance().Clamp(
+                    aTrantorian.GetDirection().Vector() * i +
+                    aTrantorian.GetDirection().Left().Vector() * j
+                )
+            ];
             std::vector<std::string> vData;
             for (const auto &[vItem, vCount] : vCell.GetItems())
                 for (int k = 0; k < vCount; k++)

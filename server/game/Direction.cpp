@@ -1,6 +1,13 @@
 #include <stdexcept>
 
 #include "Direction.hpp"
+#include "Random.hpp"
+
+
+Direction Direction::Random() noexcept
+{
+    return Direction(Random::Instance().RandInt(0, 3));
+}
 
 
 Direction::Direction(Value aValue) noexcept

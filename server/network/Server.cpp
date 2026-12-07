@@ -1,13 +1,11 @@
-#include <iostream>
-#include <memory>
+#include <chrono>
 
 #include "Server.hpp"
 
 
-Server::Server(int aTime, const std::vector<std::string> &aTeams, const tbaricault::math::Vector2<int> &aSize)
+Server::Server(int aTime)
     : tbaricault::sockets::tcp::Server<Client>(tbaricault::sockets::AddressFamily::IPv4)
     , mTime(aTime)
-    , mGame(aTeams, aSize)
 {
     if (aTime < 1)
         throw std::runtime_error("'time' has to be greater than 0");
@@ -15,35 +13,37 @@ Server::Server(int aTime, const std::vector<std::string> &aTeams, const tbaricau
 }
 
 
-Game &Server::GetGame() noexcept
-{
-    return this->mGame;
-}
-
-int Server::GenId() noexcept
-{
-    return this->mId++;
-}
-
-void Server::PushEvent(std::string aEvent)
-{
-    this->mEvents.push(std::move(aEvent));
-    return;
-}
-
 bool Server::Run()
 {
-    while (tbaricault::sockets::tcp::Server<Client>::run(1000))
+    int vWait = 0;
+    auto vResolution = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+        std::chrono::duration<double>(1.0 / mTime)
+    );
+    auto vTime = std::chrono::steady_clock::now();
+    while (tbaricault::sockets::tcp::Server<Client>::run(vWait))
     {
-        // TODO real t calculation
-        for (auto &vClient : this->_clients)
-            (*vClient).Run(*this, 1);
-        while (!this->mEvents.empty())
+        auto vDelta = std::chrono::steady_clock::now() - vTime;
+        int vCount = static_cast<int>(vDelta / vResolution);
+        if (vCount == 0)
         {
+            vWait = std::max(
+                static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(vResolution - vDelta).count()),
+                0
+            );
+        }
+        else
+        {
+            vTime += vResolution * vCount;
             for (auto &vClient : this->_clients)
-                if ((*vClient).mType == Client::Type::Graphic)
-                    (*vClient).send(this->mEvents.front());
-            this->mEvents.pop();
+                (*vClient).Run(vCount);
+            // while (!this->mEvents.empty())
+            // {
+            //     for (auto &vClient : this->_clients)
+            //         if ((*vClient).mType == Client::Type::Graphic)
+            //             (*vClient).send(this->mEvents.front());
+            //     this->mEvents.pop();
+            // }
+            vWait = 0;
         }
     }
     return false;
@@ -63,6 +63,6 @@ void Server::_handleDisconnect(Client &aClient)
 
 void Server::_handleMessage(Client &aClient, std::string &aMessage)
 {
-    aClient.Parse(*this, aMessage);
+    aClient.Parse(aMessage);
     return;
 }

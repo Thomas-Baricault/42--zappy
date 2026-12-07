@@ -3,26 +3,30 @@
 #include <stdexcept>
 #include <string>
 #include <tbaricault/cli.hpp>
-#include <tbaricault/math.hpp>
 #include <tbaricault/sockets.hpp>
 
+#include "game/Map.hpp"
+#include "game/Team.hpp"
 #include "network/Server.hpp"
 
 
 int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand)
 {
     auto &vOut = aContext.getOut();
-    int vPort = aCommand.getArg<tbaricault::cli::Optional<int>>("port");
+    auto vPort = aCommand.getArg<tbaricault::cli::Optional<int>>("port").getValue();
+    auto vWidth = aCommand.getArg<tbaricault::cli::Optional<int>>("width").getValue();
+    auto vHeight = aCommand.getArg<tbaricault::cli::Optional<int>>("height").getValue();
+    auto vTeams = aCommand.getArg<tbaricault::cli::Multiple<std::string>>("teams").getValue();
+    auto vClients = aCommand.getArg<tbaricault::cli::Optional<int>>("clients").getValue();
+    auto vTime = aCommand.getArg<tbaricault::cli::Optional<int>>("time").getValue();
+    if (vTeams.empty())
+        throw std::runtime_error("there must be at least one team");
+    for (const auto &vTeam : vTeams)
+        Team::New(vTeam, vClients);
+    Map::Instance().Resize({vWidth, vHeight});
     if (tbaricault::sockets::Runtime _{})
     {
-        Server vServer(
-            aCommand.getArg<tbaricault::cli::Optional<int>>("time"),
-            aCommand.getArg<tbaricault::cli::Multiple<std::string>>("teams"),
-            tbaricault::math::Vector2<int>(
-                aCommand.getArg<tbaricault::cli::Optional<int>>("width"),
-                aCommand.getArg<tbaricault::cli::Optional<int>>("height")
-            )
-        );
+        Server vServer(vTime);
         if (!vServer.bind({"0.0.0.0", static_cast<uint16_t>(vPort)}))
             throw std::runtime_error("failed to bind");
         vOut << "Server binded at 0.0.0.0:" << vPort << std::endl;
@@ -67,8 +71,8 @@ int main(int argc, char **argv)
                         .setName("clients")
                         .setShort('c')
                         .setValueName("nb")
-                        .setDescription("Number of clients authorized at the beginning of the game")
-                        .setDefault(20))
+                        .setDescription("Number of clients authorized at the beginning of the game for each team")
+                        .setDefault(3))
                 .add(tbaricault::cli::Optional<int>()
                         .setName("time")
                         .setShort('t')

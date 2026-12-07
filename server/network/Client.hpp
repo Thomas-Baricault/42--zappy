@@ -1,23 +1,24 @@
 #pragma once
 
 #include <memory>
-#include <tbaricault/cli.hpp>
-#include <tbaricault/sockets.hpp>
 #include <queue>
 #include <string>
+#include <tbaricault/cli.hpp>
+#include <tbaricault/sockets.hpp>
 
-#include "../game/Game.hpp"
 #include "../game/Trantorian.hpp"
 #include "../protocol/Command.hpp"
 
 
-class Server;
+// class Server;
 
 
 class Client final
     : public tbaricault::sockets::tcp::Client
 {
     private :
+        static constexpr std::size_t mMaxBufferSize = 1024;
+
         std::string mBuffer;
         std::queue<Command> mCommands;
         std::shared_ptr<Trantorian> mTrantorian;
@@ -46,9 +47,7 @@ class Client final
         Client &operator=(const Client &) = delete;
         Client &operator=(Client &&aOther) noexcept = default;
 
-        void Parse(Server &aServer, std::string &aMessage);
-        void Run(Server &aServer, int aTime);
-
-        void PushCommand(const tbaricault::cli::Command &aCommand);
-        std::string Execute(Server &aServer, const Command &aCommand);
+        void Parse(std::string &aMessage);
+        void Run(int aTime);
+        // std::string Execute(Server &aServer, const Command &aCommand);
 };

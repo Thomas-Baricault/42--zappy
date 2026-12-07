@@ -3,8 +3,6 @@
 #include <string>
 #include <vector>
 
-#include "Map.hpp"
-
 
 class Trantorian;
 
@@ -18,7 +16,7 @@ class View
         View() = delete;
         View(const View &aOther) = default;
         View(View &&aOther) noexcept = default;
-        View(Map &aMap, const Trantorian &aTrantorian);
+        View(const Trantorian &aTrantorian);
 
         ~View() noexcept = default;
 

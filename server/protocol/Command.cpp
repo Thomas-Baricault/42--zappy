@@ -173,6 +173,6 @@ int Command::Consume(int aTime) noexcept
 {
     int vUsed = std::min(aTime, this->mDelay);
     this->mDelay -= vUsed;
-    return aTime - vUsed;
+    return vUsed;
 }
 

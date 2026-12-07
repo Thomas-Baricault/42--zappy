@@ -1,25 +1,23 @@
 #include <stdexcept>
-#include <utility>
 
 #include "Map.hpp"
 
 
+Map &Map::Instance()
+{
+    static Map aInstance;
+    return aInstance;
+}
+
+
 Map::Map(Map &&aOther) noexcept
-    : mSize(std::move(aOther.mSize)), mData(std::move(aOther.mData))
+    : mSize(std::move(aOther.mSize))
+    , mData(std::move(aOther.mData))
 {
     aOther.mSize = 0;
     return;
 }
 
-Map::Map(const tbaricault::math::Vector2<int> &aSize)
-    : mSize(aSize), mData(aSize.y, std::vector<Cell>(aSize.x))
-{
-    if (aSize.x < 1)
-        throw std::runtime_error("map width must be greater than 0");
-    if (aSize.y < 1)
-        throw std::runtime_error("map height must be greater than 0");
-    return;
-}
 
 Map &Map::operator=(Map &&aOther) noexcept
 {
@@ -48,13 +46,25 @@ const tbaricault::math::Vector2<int> &Map::GetSize() const noexcept
 
 tbaricault::math::Vector2<int> Map::Clamp(tbaricault::math::Vector2<int> aPos) const noexcept
 {
-    if (aPos.x < 0)
+    while (aPos.x < 0)
         aPos.x += this->mSize.x;
-    if (aPos.x >= this->mSize.x)
+    while (aPos.x >= this->mSize.x)
         aPos.x -= this->mSize.x;
-    if (aPos.y < 0)
+    while (aPos.y < 0)
         aPos.y += this->mSize.y;
-    if (aPos.y >= this->mSize.y)
+    while (aPos.y >= this->mSize.y)
         aPos.y -= this->mSize.y;
     return aPos;
+}
+
+void Map::Resize(const tbaricault::math::Vector2<int> &aSize)
+{
+    if (aSize.x < 1)
+        throw std::runtime_error("map width must be greater than 0");
+    if (aSize.y < 1)
+        throw std::runtime_error("map height must be greater than 0");
+    this->mSize = aSize;
+    this->mData = std::vector<std::vector<Cell>>(aSize.y, std::vector<Cell>(aSize.x));
+    // TODO real map resize
+    return;
 }
