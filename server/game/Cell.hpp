@@ -1,15 +1,30 @@
 #pragma once
 
-#include <list>
+#include <set>
 
-#include "Item.hpp"
-#include "Trantorian.hpp"
+#include "Inventory.hpp"
 
 
-class Cell
+class Trantorian;
+
+
+class Cell final
 {
 
     private :
-        std::list<Item> mItems;
-        std::list<Trantorian *> mTrantorians;
+        Inventory mItems;
+        std::set<int> mTrantorians;
+
+    public :
+        Cell() noexcept = default;
+        Cell(const Cell &aOther) = default;
+        Cell(Cell &&aOther) noexcept = default;
+
+        ~Cell() noexcept = default;
+
+        Cell &operator=(const Cell &aOther) = default;
+        Cell &operator=(Cell &&aOther) noexcept = default;
+
+        Inventory &GetItems() noexcept;
+        std::set<int> &GetTrantorians() noexcept;
 };

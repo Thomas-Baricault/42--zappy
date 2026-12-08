@@ -15,11 +15,18 @@ set(TARGETS
 )
 
 set(SRC
-    game/Game
+    game/Cell
+    game/Direction
+    game/Inventory
+    game/Item
     game/Map
+    game/Random
+    game/Team
+    game/Trantorian
+    game/View
     network/Client
     network/Server
-    protocol/commands/AdvanceCommand
-    protocol/commands/BaseCommand
+    protocol/Command
+    protocol/Response
     main
 )

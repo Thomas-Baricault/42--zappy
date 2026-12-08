@@ -1,24 +1,27 @@
 #pragma once
 
 #include <memory>
-#include <tbaricault/sockets.hpp>
 #include <queue>
 #include <string>
+#include <tbaricault/cli.hpp>
+#include <tbaricault/sockets.hpp>
 
-#include "../game/Game.hpp"
 #include "../game/Trantorian.hpp"
-#include "../protocol/commands/BaseCommand.hpp"
-#include "../protocol/events/Event.hpp"
+#include "../protocol/Command.hpp"
 
 
-class Client
+// class Server;
+
+
+class Client final
     : public tbaricault::sockets::tcp::Client
 {
     private :
+        static constexpr std::size_t mMaxBufferSize = 1024;
+
         std::string mBuffer;
-        std::queue<std::unique_ptr<BaseCommand>> mCommands;
-        std::string mTeam;
-        Trantorian mTrantorian;
+        std::queue<Command> mCommands;
+        std::shared_ptr<Trantorian> mTrantorian;
 
     public :
         enum class Type
@@ -32,6 +35,9 @@ class Client
 
         using tbaricault::sockets::tcp::Client::Client;
 
+        static tbaricault::cli::Command &AiCli();
+        static tbaricault::cli::Command &GraphicCli();
+
         Client() noexcept = default;
         Client(const Client &) = delete;
         Client(Client &&aOther) noexcept = default;
@@ -41,9 +47,7 @@ class Client
         Client &operator=(const Client &) = delete;
         Client &operator=(Client &&aOther) noexcept = default;
 
-        bool Parse(std::string &aMessage, std::string &aResult);
-        void PushCommand(std::unique_ptr<BaseCommand> aCommand);
-        void Run(std::queue<std::unique_ptr<Event>> &aEvents, Game &aGame, int aTime);
-        void InitAi(Game &aGame, std::string aTeam);
-        void InitGraphic(Game &aGame);
+        void Parse(std::string &aMessage);
+        void Run(int aTime);
+        // std::string Execute(Server &aServer, const Command &aCommand);
 };
