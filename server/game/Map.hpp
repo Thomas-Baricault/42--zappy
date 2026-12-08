@@ -1,30 +1,18 @@
 #pragma once
 
-
-#include <list>
 #include <tbaricault/math.hpp>
 #include <vector>
 
-#include "Item.hpp"
-#include "Trantorian.hpp"
+#include "Cell.hpp"
 
-
-namespace game
-{
 
 class Map final
 {
+    private :
+        tbaricault::math::Vector2<int> mSize;
+        std::vector<std::vector<Cell>> mData;
 
     public :
-        class Cell
-        {
-
-            private :
-                std::list<Item> mItems;
-                std::list<Trantorian *> mTrantorians;
-        };
-
-
         Map() = default;
         Map(const Map &) = delete;
         Map(Map &&aOther) noexcept;
@@ -34,11 +22,4 @@ class Map final
 
         Map &operator=(const Map &) = delete;
         Map &operator=(Map &&aOther) noexcept;
-
-
-    private :
-        tbaricault::math::Vector2<int> mSize;
-        std::vector<std::vector<Cell>> mData;
 };
-
-}  // namespace game

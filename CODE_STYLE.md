@@ -48,6 +48,15 @@ The prefixes distinguish local variables, members, and arguments; they do not en
 Use C++23 without compiler extensions. Do not declare namespaces; use `static` for file-local
 helpers and constants.
 
+## Design principles
+
+- Prefer designs that follow the SOLID principles: give each component a clear responsibility,
+  depend on stable abstractions where they provide value, and keep components focused and
+  straightforward to test.
+- Use design patterns when they make the intent or structure clearer and solve a real
+  recurring problem. Do not introduce patterns, layers, or abstractions just to follow a
+  catalog; prefer the simplest design that remains maintainable.
+
 ## File organization
 
 Keep each `.hpp` beside its corresponding `.cpp`. Keep each module's `main.cpp` in its root,

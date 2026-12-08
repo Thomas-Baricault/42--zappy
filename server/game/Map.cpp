@@ -1,10 +1,7 @@
 #include <utility>
 
-#include "game/Map.hpp"
+#include "Map.hpp"
 
-
-namespace game
-{
 
 Map::Map(Map &&aOther) noexcept
     : mSize(std::move(aOther.mSize)), mData(std::move(aOther.mData))
@@ -26,5 +23,3 @@ Map &Map::operator=(Map &&aOther) noexcept
     mData = std::move(aOther.mData);
     return *this;
 }
-
-}  // namespace game
