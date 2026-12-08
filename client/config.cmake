@@ -9,10 +9,10 @@ set(TARGETS
 )
 
 set(SRC
-    main.cpp
-    Parameters/ArgumentsParser.cpp
-    Network/TcpConnection.cpp
-    Protocol/LineReader.cpp
-    Protocol/ServerHandshake.cpp
-    Protocol/ClientProtocol.cpp
+    main
+    Parameters/ArgumentsParser
+    Network/TcpConnection
+    Protocol/LineReader
+    Protocol/ServerHandshake
+    Protocol/ClientProtocol
 )

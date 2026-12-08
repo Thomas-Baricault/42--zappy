@@ -16,6 +16,6 @@ set(TARGETS
 )
 
 set(SRC
-    main.cpp
-	Window/ZappyWindow.cpp
+    main
+	Window/ZappyWindow
 )

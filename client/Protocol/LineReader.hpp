@@ -4,7 +4,7 @@
 #include <chrono>
 #include <string>
 
-#include "Network/TcpConnection.hpp"
+#include "../Network/TcpConnection.hpp"
 
 
 class LineReader

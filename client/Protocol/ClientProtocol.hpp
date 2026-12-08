@@ -6,8 +6,8 @@
 #include <string>
 
 #include "../Network/TcpConnection.hpp"
-#include "Protocol/LineReader.hpp"
-#include "Protocol/ProtocolMessage.hpp"
+#include "LineReader.hpp"
+#include "ProtocolMessage.hpp"
 
 
 class ClientProtocol
