@@ -14,6 +14,7 @@ class ZappyWindow : public AppListener, public WindowListener, public ViewListen
 		RefPtr<App> mApp;
 		RefPtr<Window> mWindow;
 		RefPtr<Panel> mPanel;
+		bool mToClose;
 
 	public :
 		ZappyWindow();

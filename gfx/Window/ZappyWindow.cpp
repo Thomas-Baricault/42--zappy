@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include <../../common/Colors.hpp>
+
 
 using namespace ultralight;
 
@@ -14,7 +16,7 @@ static void handleSigint(int)
     gSigintReceived = 1;
 }
 
-ZappyWindow::ZappyWindow()
+ZappyWindow::ZappyWindow() : mToClose(false)
 {
     std::signal(SIGINT, handleSigint);
 
@@ -44,25 +46,16 @@ ZappyWindow::ZappyWindow()
 
 ZappyWindow::~ZappyWindow() noexcept
 {
-    // if (mApp)
-    //     mApp->set_listener(nullptr);
-    // if (mPanel)
-    // {
-    //     mPanel->view()->set_view_listener(nullptr);
-    //     mPanel = nullptr;
-    // }
-    // if (mWindow)
-    // {
-    //     mWindow->set_listener(nullptr);
-    //     mWindow = nullptr;
-    // }
-    // mApp = nullptr;
 	if (mApp)
         mApp->set_listener(nullptr);
     if (mWindow)
         mWindow->set_listener(nullptr);
-    if (mPanel)
+    if (mPanel) {
         mPanel->view()->set_view_listener(nullptr);
+	}
+	mApp = nullptr;
+	mWindow = nullptr;
+	mPanel = nullptr;
 }
 
 
@@ -82,24 +75,22 @@ void ZappyWindow::Quit()
 
 void ZappyWindow::OnUpdate()
 {
-if (gSigintReceived)
-    {
-        gSigintReceived = 0;
-        // On termine immédiatement et proprement sans déclencher le bug de teardown GLX/X11 sur SIGINT
-        std::fflush(stdout);
-        std::_Exit(0);
-    }
+	if (gSigintReceived)
+	{
+		gSigintReceived = 0;
+		if (mToClose == true)
+		{
+			std::fflush(stdout);
+			std::_Exit(0);
+		}
+	}
 }
 
 void ZappyWindow::OnClose(Window *aWindow)
 {
 	(void)aWindow;
-    // if (mPanel && mPanel->view())
-    //     mPanel->view()->set_view_listener(nullptr);
-    // if (mWindow)
-    //     mWindow->set_listener(nullptr);
-    // mApp->Quit();
-	Quit();
+	mToClose = true;
+	// Quit();
 }
 
 void ZappyWindow::OnResize(Window *aWindow, double aWidth, double aHeight)
