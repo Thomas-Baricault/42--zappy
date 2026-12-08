@@ -108,7 +108,7 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
 int Trantorian::Inventory(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vTrantorian = *aCommand.getData<Trantorian>();
-    vTrantorian.mClient->send(vTrantorian.mInventory);
+    vTrantorian.mClient->send(Response(vTrantorian.mInventory));
     return 0;
 }
 
@@ -148,7 +148,7 @@ int Trantorian::Right(const tbaricault::cli::Context &, const tbaricault::cli::C
 int Trantorian::See(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vTrantorian = *aCommand.getData<Trantorian>();
-    vTrantorian.mClient->send(View(vTrantorian));
+    vTrantorian.mClient->send(Response(View(vTrantorian)));
     return 0;
 }
 
