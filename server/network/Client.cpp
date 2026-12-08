@@ -35,7 +35,21 @@ tbaricault::cli::Command &Client::GraphicCli()
 
 Trantorian &Client::GetTrantorian() const
 {
-    return *Trantorian::mAll.at(this->mTrantorian);
+    return *this->mTrantorian;
+}
+
+void Client::Destroy()
+{
+    if (*this)
+    {
+        this->close();
+        if (this->mTrantorian)
+        {
+            this->mTrantorian->mClient = nullptr;
+            this->GetTrantorian().Destroy();
+        }
+    }
+    return;
 }
 
 void Client::Parse(std::string &aMessage)
@@ -44,7 +58,7 @@ void Client::Parse(std::string &aMessage)
     {
         this->mBuffer += aMessage;
         if (this->mBuffer.size() > Client::mMaxBufferSize)
-            this->close();
+            this->Destroy();
         while (*this)
         {
             std::size_t i = this->mBuffer.find('\n');
@@ -62,7 +76,7 @@ void Client::Parse(std::string &aMessage)
                     {
                         this->mType = Type::Ai;
                         Trantorian &vTrantorian = Trantorian::New(aMessage);
-                        this->mTrantorian = vTrantorian.GetId();
+                        this->mTrantorian = &vTrantorian;
                         vTrantorian.mClient = this;
                         this->send(
                             tbaricault::uniconvert::convert<
@@ -87,64 +101,43 @@ void Client::Parse(std::string &aMessage)
                     tbaricault::cli::Context vContext(aMessage);
                     if (vContext.getArgc() == 0)
                     {
-                        this->close();
+                        this->Destroy();
                         break;
                     }
                     tbaricault::cli::Command &vCli = this->mType == Client::Type::Ai
                         ? Client::AiCli()
                         : Client::GraphicCli();
                     vCli.reset();
-                    this->mCommands.push(vCli.parse(vContext));
+                    this->mCommands.push(vCli
+                        .parse(vContext)
+                        .setData(&this->GetTrantorian())
+                    );
                     break;
                 }
             }
         }
     }
-    catch (const std::bad_alloc &e)
+    catch (const std::bad_alloc &)
     {
-        throw e;
+        throw;
     }
     catch (const std::exception &)
     {
-        this->close();
+        this->Destroy();
     }
     return;
 }
 
 void Client::Run(int aTime)
 {
-    while (aTime)
+    while (aTime && !this->mCommands.empty())
     {
-        int vUsed = aTime;
-        if (!this->mCommands.empty())
-            vUsed = this->mCommands.front().Consume(aTime);
-        if (!this->GetTrantorian().Run(vUsed))
-        {
-            this->mTrantorian = -1;
-            this->send(Response::Dead());
-            this->close();
-            break;
-        }
-        if (this->mCommands.empty())
-            break;
-        aTime -= vUsed;
-        const auto &vCommand = this->mCommands.front();
+        auto &vCommand = this->mCommands.front();
+        aTime -= vCommand.Consume(aTime);
         if (vCommand.IsReady())
         {
-            try
-            {
-                vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
-                this->mCommands.pop();
-            }
-            catch (const std::bad_alloc &e)
-            {
-                throw e;
-            }
-            catch (const std::exception &)
-            {
-                this->close();
-                break;
-            }
+            vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
+            this->mCommands.pop();
         }
     }
     return;

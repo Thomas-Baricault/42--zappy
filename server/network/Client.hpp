@@ -20,7 +20,7 @@ class Client final
 
         std::string mBuffer;
         std::queue<Command> mCommands;
-        int mTrantorian = -1;
+        Trantorian *mTrantorian = nullptr;
 
     public :
         enum class Type
@@ -48,6 +48,8 @@ class Client final
         Client &operator=(Client &&aOther) noexcept = default;
 
         Trantorian &GetTrantorian() const;
+
+        void Destroy();
 
         void Parse(std::string &aMessage);
         void Run(int aTime);

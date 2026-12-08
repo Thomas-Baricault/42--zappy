@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include <tbaricault/uniconvert.hpp>
 
 #include "../network/Client.hpp"
@@ -12,10 +13,9 @@ std::unordered_map<int, std::unique_ptr<Trantorian>> Trantorian::mAll = {};
 
 Trantorian &Trantorian::New(const std::string &aTeam)
 {
-    int vId = 0;
-    while (Trantorian::mAll.contains(vId))
-        vId++;
-    Trantorian::mAll[vId] = std::make_unique<Trantorian>(vId, aTeam, Map::Instance().RandomPos());
+    auto vPtr = std::make_unique<Trantorian>(aTeam, Map::Instance().RandomPos());
+    int vId = vPtr->mId;
+    Trantorian::mAll[vId] = std::move(vPtr);
     return *Trantorian::mAll[vId];
 }
 
@@ -78,14 +78,20 @@ int Trantorian::ConnectNbr(const tbaricault::cli::Context &, const tbaricault::c
 int Trantorian::Drop(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vTrantorian = *aCommand.getData<Trantorian>();
-    Item vItem(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
-    if (!vTrantorian.mInventory.Remove(vItem))
+    try
     {
-        Map::Instance()[vTrantorian.mPos].GetItems().Add(vItem);
-        vTrantorian.mClient->send(Response::Ok());
+        Item vItem(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
+        if (!vTrantorian.mInventory.Remove(vItem))
+        {
+            Map::Instance()[vTrantorian.mPos].GetItems().Add(vItem);
+            vTrantorian.mClient->send(Response::Ok());
+            return 0;
+        }
     }
-    else
-        vTrantorian.mClient->send(Response::Ko());
+    catch (const std::exception &)
+    {
+    }
+    vTrantorian.mClient->send(Response::Ko());
     return 0;
 }
 
@@ -93,6 +99,7 @@ int Trantorian::Fork(const tbaricault::cli::Context &, const tbaricault::cli::Co
 {
     // TODO
     auto &vTrantorian = *aCommand.getData<Trantorian>();
+    // vTrantorian.GetTeam().LayEgg(vTrantorian.mPos);
     vTrantorian.mClient->send(Response::Ok());
     return 0;
 }
@@ -155,29 +162,36 @@ int Trantorian::See(const tbaricault::cli::Context &, const tbaricault::cli::Com
 int Trantorian::Take(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vTrantorian = *aCommand.getData<Trantorian>();
-    Item vItem(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
-    if (Map::Instance()[vTrantorian.mPos].GetItems().Remove(vItem))
+    try
     {
-        if (vItem == Item::Value::Food)
-            vTrantorian.mLifeUnits += 126;
-        else
-            vTrantorian.mInventory.Add(vItem);
-        vTrantorian.mClient->send(Response::Ok());
+        Item vItem(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
+        if (Map::Instance()[vTrantorian.mPos].GetItems().Remove(vItem))
+        {
+            if (vItem == Item::Value::Food)
+                vTrantorian.mLifeUnits += 126;
+            else
+                vTrantorian.mInventory.Add(vItem);
+            vTrantorian.mClient->send(Response::Ok());
+            return 0;
+        }
     }
-    else
-        vTrantorian.mClient->send(Response::Ko());
+    catch (const std::exception &)
+    {
+    }
+    vTrantorian.mClient->send(Response::Ko());
     return 0;
 }
 
 
-Trantorian::Trantorian(int aId, std::string aTeam, tbaricault::math::Vector2<int> aPos) noexcept
-    : mId(aId)
-    , mTeam(std::move(aTeam))
+Trantorian::Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos)
+    : mTeam(std::move(aTeam))
     , mPos(std::move(aPos))
     , mDirection(Direction::Random())
 {
+    while (Trantorian::mAll.contains(this->mId))
+        this->mId++;
     this->GetTeam().Register(*this);
-    Map::Instance()[aPos].GetTrantorians().insert(aId);
+    Map::Instance()[aPos].GetTrantorians().insert(this->mId);
     return;
 }
 
@@ -217,15 +231,17 @@ const Inventory &Trantorian::GetInventory() const noexcept
     return this->mInventory;
 }
 
-bool Trantorian::Run(int aValue) noexcept
+void Trantorian::Destroy()
 {
-    this->mLifeUnits = std::max(this->mLifeUnits - aValue, 0);
-    if (this->mLifeUnits > 0)
-        return true;
+    if (this->mClient)
+    {
+        this->mClient->send(Response::Dead());
+        this->mClient->close();
+    }
     this->GetTeam().Unregister(*this);
     Map::Instance()[this->mPos].GetTrantorians().erase(this->mId);
     Trantorian::mAll.erase(this->mId);
-    return false;
+    return;
 }
 
 void Trantorian::Move(const tbaricault::math::Vector2<int> &aPos)
@@ -239,5 +255,23 @@ void Trantorian::Move(const tbaricault::math::Vector2<int> &aPos)
 void Trantorian::Move(Direction aDirection)
 {
     this->Move(Map::Instance().Clamp(this->mPos + aDirection.Vector()));
+    return;
+}
+
+void Trantorian::Run(int aTime)
+{
+    while (aTime)
+    {
+        int vUsed = std::min(this->mLifeUnits, aTime);
+        aTime -= vUsed;
+        this->mLifeUnits -= vUsed;
+        if (this->mClient)
+            this->mClient->Run(vUsed);
+        if (this->mLifeUnits == 0)
+        {
+            this->Destroy();
+            break;
+        }
+    }
     return;
 }

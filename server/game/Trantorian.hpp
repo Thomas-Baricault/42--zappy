@@ -17,7 +17,7 @@ class Team;
 class Trantorian final
 {
     private :
-        int mId;
+        int mId = 0;
         std::string mTeam;
         int mLifeUnits = 1260;
         int mLevel = 1;
@@ -48,7 +48,7 @@ class Trantorian final
         Trantorian() = delete;
         Trantorian(const Trantorian &) = delete;
         Trantorian(Trantorian &&aOther) noexcept = default;
-        Trantorian(int aId, std::string aTeam, tbaricault::math::Vector2<int> aPos) noexcept;
+        Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos);
 
         ~Trantorian() noexcept = default;
 
@@ -63,8 +63,10 @@ class Trantorian final
         Direction GetDirection() const noexcept;
         const ::Inventory &GetInventory() const noexcept;
 
-        bool Run(int aValue) noexcept;
+        void Destroy();
 
         void Move(const tbaricault::math::Vector2<int> &aPos);
         void Move(Direction aDirection);
+
+        void Run(int aTime);
 };

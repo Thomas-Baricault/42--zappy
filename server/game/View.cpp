@@ -23,6 +23,7 @@ View::View(const Trantorian &aTrantorian)
             for (auto vId : vCell.GetTrantorians())
                 if (vId != aTrantorian.GetId())
                     vData.push_back("player");
+            this->mData.emplace_back(std::move(vData));
         }
     }
     return;

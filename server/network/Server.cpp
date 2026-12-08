@@ -1,5 +1,7 @@
 #include <chrono>
+#include <vector>
 
+#include "../game/Trantorian.hpp"
 #include "Server.hpp"
 
 
@@ -60,8 +62,11 @@ bool Server::Run()
         else
         {
             vTime += vResolution * vCount;
-            for (auto &vClient : this->_clients)
-                (*vClient).Run(vCount);
+            std::vector<Trantorian *> vTrantorians;
+            for (const auto &[_, vTrantorian] : Trantorian::mAll)
+                vTrantorians.push_back(&*vTrantorian);
+            for (auto vTrantorian : vTrantorians)
+                vTrantorian->Run(vCount);
             while (!this->mEvents.empty())
             {
                 for (auto &vClient : this->_clients)
