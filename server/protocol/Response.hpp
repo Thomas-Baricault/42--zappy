@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "../game/Direction.hpp"
 #include "Message.hpp"
 
 
@@ -14,6 +15,9 @@ class Response final
     public :
         static Response Ko();
         static Response Ok();
+        static Response Dead();
+        static Response Move(Direction aFrom);
+        static Response Message(int aFrom, const std::string &aMessage);
 
         Response() = delete;
         Response(const Response &aOther) = default;

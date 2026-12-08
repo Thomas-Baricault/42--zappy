@@ -57,12 +57,7 @@ int Trantorian::Broadcast(const tbaricault::cli::Context &, const tbaricault::cl
             else
                 vFrom = vDistance.y < 0 ? 3 : 7;
         }
-        vOther.mClient->send(
-            "message " +
-            tbaricault::uniconvert::convert<int, std::string>(vFrom) +
-            ',' +
-            vMessage
-        );
+        vOther.mClient->send(Response::Message(vFrom, vMessage));
     }
     vTrantorian.mClient->send(Response::Ok());
     return 0;
@@ -127,7 +122,7 @@ int Trantorian::Kick(const tbaricault::cli::Context &, const tbaricault::cli::Co
         {
             Trantorian &vOther = *Trantorian::mAll.at(vId);
             vOther.Move(vTrantorian.mDirection);
-            vOther.mClient->send("deplacement " + static_cast<std::string>(vTrantorian.mDirection.Opposite()) + '\n');
+            vOther.mClient->send(Response::Move(vTrantorian.mDirection.Opposite()));
         }
     }
     vTrantorian.mClient->send(Response::Ok());

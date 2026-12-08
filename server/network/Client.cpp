@@ -113,18 +113,22 @@ void Client::Parse(std::string &aMessage)
 
 void Client::Run(int aTime)
 {
-    while (*this && aTime && !this->mCommands.empty())
+    while (aTime)
     {
-        Command &vCommand = this->mCommands.front();
-        int vUsed = vCommand.Consume(aTime);
-        aTime -= vUsed;
+        int vUsed = aTime;
+        if (!this->mCommands.empty())
+            vUsed = this->mCommands.front().Consume(aTime);
         if (!this->GetTrantorian().Run(vUsed))
         {
             this->mTrantorian = -1;
-            this->send("mort");
+            this->send(Response::Dead());
             this->close();
             break;
         }
+        if (this->mCommands.empty())
+            break;
+        aTime -= vUsed;
+        const auto &vCommand = this->mCommands.front();
         if (vCommand.IsReady())
         {
             try
@@ -139,6 +143,7 @@ void Client::Run(int aTime)
             catch (const std::exception &)
             {
                 this->close();
+                break;
             }
         }
     }

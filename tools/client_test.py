@@ -16,7 +16,7 @@ try:
                     print("[Connection closed]", file=stderr)
                     run = False
                 else:
-                    print("server:", message.decode("utf-8"))
+                    print("server:", message.decode("utf-8"), end="")
             except timeout:
                 break
         if run:
