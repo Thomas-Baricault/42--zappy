@@ -1,1 +1,11 @@
 /build
+
+# SDK-specific editor settings.
+/lib/.vscode/
+
+# Ultralight components not used by this project.
+/lib/Ultralight/inspector/
+/lib/Ultralight/platform/
+/lib/Ultralight/samples/
+/lib/Ultralight/tools/
+/lib/Ultralight/lib/
