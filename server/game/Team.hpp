@@ -5,7 +5,8 @@
 #include <string>
 #include <unordered_map>
 
-#include "Trantorian.hpp"
+
+class Trantorian;
 
 
 class Team final
@@ -16,9 +17,9 @@ class Team final
         std::set<int> mTrantorians;
 
     public :
-        static std::unordered_map<std::string, std::shared_ptr<Team>> mAll;
+        static std::unordered_map<std::string, std::unique_ptr<Team>> mAll;
 
-        static std::shared_ptr<Team> New(const std::string &aName, int aLimit);
+        static Team &New(const std::string &aName, int aLimit);
 
         Team() = delete;
         Team(const Team &) = delete;
@@ -30,8 +31,9 @@ class Team final
         Team &operator=(const Team &) = delete;
         Team &operator=(Team &&) = delete;
 
+        const std::string &GetName() const noexcept;
         int GetFree() const noexcept;
 
-        std::shared_ptr<Trantorian> Register();
-        void Unregister(int aId);
+        void Register(Trantorian &aTrantorian);
+        void Unregister(Trantorian &aTrantorian);
 };

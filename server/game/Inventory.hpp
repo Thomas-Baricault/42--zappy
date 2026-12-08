@@ -11,9 +11,6 @@ class Inventory
         std::unordered_map<Item, int> mData;
 
     public :
-        using iterator = std::unordered_map<Item, int>::iterator;
-        using const_iterator = std::unordered_map<Item, int>::const_iterator;
-
         Inventory() noexcept = default;
         Inventory(const Inventory &aOther) = default;
         Inventory(Inventory &&aOther) noexcept = default;
@@ -25,12 +22,7 @@ class Inventory
 
         operator std::string() const;
 
-        iterator begin() noexcept;
-        iterator end() noexcept;
-        const_iterator begin() const noexcept;
-        const_iterator end() const noexcept;
-        const_iterator cbegin() const noexcept;
-        const_iterator cend() const noexcept;
+        std::unordered_map<Item, int> &All() noexcept;
 
         void Add(Item aItem);
         bool Remove(Item aItem);

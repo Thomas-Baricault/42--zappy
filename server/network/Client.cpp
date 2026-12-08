@@ -1,11 +1,12 @@
+#include <stdexcept>
 #include <tbaricault/math.hpp>
 #include <tbaricault/uniconvert.hpp>
 
 #include "../game/Map.hpp"
 #include "../game/Team.hpp"
+#include "../game/Trantorian.hpp"
 #include "../protocol/Response.hpp"
 #include "Client.hpp"
-#include "Server.hpp"
 
 
 tbaricault::cli::Command &Client::AiCli()
@@ -32,6 +33,11 @@ tbaricault::cli::Command &Client::GraphicCli()
     return vCli;
 }
 
+Trantorian &Client::GetTrantorian() const
+{
+    return *Trantorian::mAll.at(this->mTrantorian);
+}
+
 void Client::Parse(std::string &aMessage)
 {
     try
@@ -55,13 +61,14 @@ void Client::Parse(std::string &aMessage)
                     else
                     {
                         this->mType = Type::Ai;
-                        Team &vTeam = *Team::mAll.at(aMessage);
-                        this->mTrantorian = vTeam.Register();
+                        Trantorian &vTrantorian = Trantorian::New(aMessage);
+                        this->mTrantorian = vTrantorian.GetId();
+                        vTrantorian.mClient = this;
                         this->send(
                             tbaricault::uniconvert::convert<
                                 int,
                                 std::string
-                            >(vTeam.GetFree()) + '\n'
+                            >(vTrantorian.GetTeam().GetFree()) + '\n'
                         );
                         this->send(
                             tbaricault::uniconvert::convert<
@@ -101,89 +108,39 @@ void Client::Parse(std::string &aMessage)
     {
         this->close();
     }
+    return;
 }
 
 void Client::Run(int aTime)
 {
-    while (aTime && !this->mCommands.empty())
+    while (*this && aTime && !this->mCommands.empty())
     {
         Command &vCommand = this->mCommands.front();
         int vUsed = vCommand.Consume(aTime);
         aTime -= vUsed;
-        if (!this->mTrantorian->Run(vUsed))
+        if (!this->GetTrantorian().Run(vUsed))
         {
+            this->mTrantorian = -1;
             this->send("mort");
             this->close();
             break;
         }
         if (vCommand.IsReady())
         {
-            // std::string vResponse = this->Execute(vCommand);
-            // this->mCommands.pop();
-            // if (!vResponse.empty())
-            //     this->send(vResponse + '\n');
+            try
+            {
+                vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
+                this->mCommands.pop();
+            }
+            catch (const std::bad_alloc &e)
+            {
+                throw e;
+            }
+            catch (const std::exception &)
+            {
+                this->close();
+            }
         }
     }
     return;
 }
-
-// std::string Client::Execute(Server &aServer, const Command &aCommand)
-// {
-    // (void)aServer;
-    // const tbaricault::cli::Command &vCommand = aCommand.GetCommand();
-    // const std::string &vName = vCommand.getName();
-    // if (vName == "avance")
-    // {
-    //     (*this->mTrantorian).Advance();
-    //     return Response::Ok();
-    // }
-    // if (vName == "broadcast")
-    // {
-    //     (*this->mTrantorian).Broadcast(vCommand.getArg("message"));
-    //     return Response::Ok();
-    // }
-    // if (vName == "connect_nbr")
-    // {
-    //     return "";
-    // }
-    // if (vName == "pose")
-    // {
-    //     return (*this->mTrantorian).Drop(vCommand.getArg("object"))
-    //         ? Response::Ok()
-    //         : Response::Ko();
-    // }
-    // if (vName == "fork")
-    // {
-    //     return "";
-    // }
-    // if (vName == "incantation")
-    // {
-    //     return "";
-    // }
-    // if (vName == "inventaire")
-    //     return (*this->mTrantorian).GetInventory();
-    // if (vName == "expulse")
-    // {
-    //     (*this->mTrantorian).Kick();
-    //     return Response::Ok();
-    // }
-    // if (vName == "gauche")
-    // {
-    //     (*this->mTrantorian).Left();
-    //     return Response::Ok();
-    // }
-    // if (vName == "droite")
-    // {
-    //     (*this->mTrantorian).Right();
-    //     return Response::Ok();
-    // }
-    // if (vName == "voir")
-    //     return (*this->mTrantorian).GetView();
-    // if (vName == "prend")
-    // {
-    //     return (*this->mTrantorian).Take(vCommand.getArg("object"))
-    //         ? Response::Ok()
-    //         : Response::Ko();
-    // }
-    // return "[ERROR]";
-// }

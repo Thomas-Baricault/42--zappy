@@ -3,6 +3,26 @@
 #include "Server.hpp"
 
 
+void Server::_handleConnect(Client &aClient)
+{
+    aClient.send("BIENVENUE\n");
+    aClient.mServer = this;
+    return;
+}
+
+void Server::_handleDisconnect(Client &aClient)
+{
+    tbaricault::sockets::tcp::Server<Client>::_handleDisconnect(aClient);
+    return;
+}
+
+void Server::_handleMessage(Client &aClient, std::string &aMessage)
+{
+    aClient.Parse(aMessage);
+    return;
+}
+
+
 Server::Server(int aTime)
     : tbaricault::sockets::tcp::Server<Client>(tbaricault::sockets::AddressFamily::IPv4)
     , mTime(aTime)
@@ -12,6 +32,12 @@ Server::Server(int aTime)
     return;
 }
 
+
+void Server::PushEvent(const std::string &aEvent)
+{
+    this->mEvents.push(aEvent);
+    return;
+}
 
 bool Server::Run()
 {
@@ -36,33 +62,15 @@ bool Server::Run()
             vTime += vResolution * vCount;
             for (auto &vClient : this->_clients)
                 (*vClient).Run(vCount);
-            // while (!this->mEvents.empty())
-            // {
-            //     for (auto &vClient : this->_clients)
-            //         if ((*vClient).mType == Client::Type::Graphic)
-            //             (*vClient).send(this->mEvents.front());
-            //     this->mEvents.pop();
-            // }
+            while (!this->mEvents.empty())
+            {
+                for (auto &vClient : this->_clients)
+                    if ((*vClient).mType == Client::Type::Graphic)
+                        (*vClient).send(this->mEvents.front());
+                this->mEvents.pop();
+            }
             vWait = 0;
         }
     }
     return false;
-}
-
-void Server::_handleConnect(Client &aClient)
-{
-    aClient.send("BIENVENUE\n");
-    return;
-}
-
-void Server::_handleDisconnect(Client &aClient)
-{
-    tbaricault::sockets::tcp::Server<Client>::_handleDisconnect(aClient);
-    return;
-}
-
-void Server::_handleMessage(Client &aClient, std::string &aMessage)
-{
-    aClient.Parse(aMessage);
-    return;
 }

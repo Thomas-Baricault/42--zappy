@@ -29,6 +29,7 @@ class Map final
 
         const tbaricault::math::Vector2<int> &GetSize() const noexcept;
 
+        tbaricault::math::Vector2<int> RandomPos() const noexcept;
         tbaricault::math::Vector2<int> Clamp(tbaricault::math::Vector2<int> aPos) const noexcept;
 
         void Resize(const tbaricault::math::Vector2<int> &aSize);

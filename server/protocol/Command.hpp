@@ -15,20 +15,20 @@ class Command final
         int mDelay;
 
     public :
-        static const std::unordered_map<std::string, Command> &All();
+        static const std::unordered_map<std::string, const Command *> &All();
 
-        static Command Advance();
-        static Command Broadcast();
-        static Command ConnectNbr();
-        static Command Drop();
-        static Command Fork();
-        static Command Incantation();
-        static Command Inventory();
-        static Command Kick();
-        static Command Left();
-        static Command Right();
-        static Command See();
-        static Command Take();
+        static const Command &Advance();
+        static const Command &Broadcast();
+        static const Command &ConnectNbr();
+        static const Command &Drop();
+        static const Command &Fork();
+        static const Command &Incantation();
+        static const Command &Inventory();
+        static const Command &Kick();
+        static const Command &Left();
+        static const Command &Right();
+        static const Command &See();
+        static const Command &Take();
 
         Command() = delete;
         Command(const Command &aOther) = default;

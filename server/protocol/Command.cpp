@@ -1,10 +1,11 @@
+#include "../game/Trantorian.hpp"
 #include "Command.hpp"
 
 
-const std::unordered_map<std::string, Command> &Command::All()
+const std::unordered_map<std::string, const Command *> &Command::All()
 {
-    static std::unordered_map<std::string, Command> vAll = []{
-        std::vector<Command (*)()> vFactories = {
+    static std::unordered_map<std::string, const Command *> vAll = []{
+        std::vector<const Command &(*)()> vFactories = {
             Command::Advance,
             Command::Broadcast,
             Command::ConnectNbr,
@@ -18,129 +19,153 @@ const std::unordered_map<std::string, Command> &Command::All()
             Command::See,
             Command::Take
         };
-        std::unordered_map<std::string, Command> vAll;
+        std::unordered_map<std::string, const Command *> vAll;
         for (auto vFactory : vFactories)
         {
             Command vCommand = vFactory();
-            vAll.insert({vCommand.GetCommand().getName(), std::move(vCommand)});
+            vAll.insert({vCommand.GetCommand().getName(), &vCommand});
         }
         return vAll;
     }();
     return vAll;
 }
 
-Command Command::Advance()
+const Command &Command::Advance()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Advance)
             .setName("avance"),
         7
     );
+    return vInstance;
 }
 
-Command Command::Broadcast()
+const Command &Command::Broadcast()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Broadcast)
             .setName("broadcast")
             .add(tbaricault::cli::Positional<std::string>()
-                .setName("message")),
+                .setName("texte")),
         7
     );
+    return vInstance;
 }
 
-Command Command::ConnectNbr()
+const Command &Command::ConnectNbr()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::ConnectNbr)
             .setName("connect_nbr"),
         0
     );
+    return vInstance;
 }
 
-Command Command::Drop()
+const Command &Command::Drop()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Drop)
             .setName("pose")
             .add(tbaricault::cli::Positional<std::string>()
                 .setName("object")),
         7
     );
+    return vInstance;
 }
 
-Command Command::Fork()
+const Command &Command::Fork()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Fork)
             .setName("fork"),
         42
     );
+    return vInstance;
 }
 
-Command Command::Incantation()
+const Command &Command::Incantation()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Incantation)
             .setName("incantation"),
         300
     );
+    return vInstance;
 }
 
-Command Command::Inventory()
+const Command &Command::Inventory()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Inventory)
             .setName("inventaire"),
         1
     );
+    return vInstance;
 }
 
-Command Command::Kick()
+const Command &Command::Kick()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Kick)
             .setName("expulse"),
         7
     );
+    return vInstance;
 }
 
-Command Command::Left()
+const Command &Command::Left()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Left)
             .setName("gauche"),
         7
     );
+    return vInstance;
 }
 
-Command Command::Right()
+const Command &Command::Right()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Right)
             .setName("droite"),
         7
     );
+    return vInstance;
 }
 
-Command Command::See()
+const Command &Command::See()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::See)
             .setName("voir"),
         7
     );
+    return vInstance;
 }
 
-Command Command::Take()
+const Command &Command::Take()
 {
-    return Command(
+    static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Take)
             .setName("prend")
             .add(tbaricault::cli::Positional<std::string>()
                 .setName("object")),
         7
     );
+    return vInstance;
 }
 
 
@@ -148,7 +173,7 @@ Command::Command(tbaricault::cli::Command aCommand, int aDelay) noexcept
     : mCommand(std::move(aCommand))
 {
     this->mDelay = aDelay == -1
-        ? Command::All().at(this->mCommand.getName()).mDelay
+        ? Command::All().at(this->mCommand.getName())->mDelay
         : aDelay;
     return;
 }

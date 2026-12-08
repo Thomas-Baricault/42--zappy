@@ -1,6 +1,7 @@
 #include <stdexcept>
 
 #include "Team.hpp"
+#include "Trantorian.hpp"
 
 
 Team::Team(std::string aName, int aLimit) noexcept
@@ -11,15 +12,19 @@ Team::Team(std::string aName, int aLimit) noexcept
 }
 
 
-std::unordered_map<std::string, std::shared_ptr<Team>> Team::mAll = {};
+std::unordered_map<std::string, std::unique_ptr<Team>> Team::mAll = {};
 
-std::shared_ptr<Team> Team::New(const std::string &aName, int aLimit)
+Team &Team::New(const std::string &aName, int aLimit)
 {
     if (Team::mAll.contains(aName))
         throw std::runtime_error("duplicated team name '" + aName + "'");
-    auto vPtr = std::make_shared<Team>(aName, aLimit);
-    Team::mAll[aName] = vPtr;
-    return vPtr;
+    Team::mAll[aName] = std::make_unique<Team>(aName, aLimit);
+    return *Team::mAll.at(aName);
+}
+
+const std::string &Team::GetName() const noexcept
+{
+    return this->mName;
 }
 
 int Team::GetFree() const noexcept
@@ -27,17 +32,16 @@ int Team::GetFree() const noexcept
     return mLimit - static_cast<int>(this->mTrantorians.size());
 }
 
-std::shared_ptr<Trantorian> Team::Register()
+void Team::Register(Trantorian &aTrantorian)
 {
     if (static_cast<int>(this->mTrantorians.size()) == this->mLimit)
         throw std::runtime_error("team is full");
-    std::shared_ptr<Trantorian> vTrantorian = Trantorian::New(this->mName);
-    this->mTrantorians.insert(vTrantorian->GetId());
-    return vTrantorian;
+    this->mTrantorians.insert(aTrantorian.GetId());
+    return;
 }
 
-void Team::Unregister(int aId)
+void Team::Unregister(Trantorian &aTrantorian)
 {
-    this->mTrantorians.erase(aId);
+    this->mTrantorians.erase(aTrantorian.GetId());
     return;
 }

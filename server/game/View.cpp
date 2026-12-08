@@ -17,7 +17,7 @@ View::View(const Trantorian &aTrantorian)
                 )
             ];
             std::vector<std::string> vData;
-            for (const auto &[vItem, vCount] : vCell.GetItems())
+            for (const auto &[vItem, vCount] : vCell.GetItems().All())
                 for (int k = 0; k < vCount; k++)
                     vData.push_back(vItem);
             for (auto vId : vCell.GetTrantorians())

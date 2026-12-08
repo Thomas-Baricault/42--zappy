@@ -15,34 +15,9 @@ Inventory::operator std::string() const
     return vResult + '}';
 }
 
-Inventory::iterator Inventory::begin() noexcept
+std::unordered_map<Item, int> &Inventory::All() noexcept
 {
-    return this->mData.begin();
-}
-
-Inventory::iterator Inventory::end() noexcept
-{
-    return this->mData.end();
-}
-
-Inventory::const_iterator Inventory::begin() const noexcept
-{
-    return this->mData.begin();
-}
-
-Inventory::const_iterator Inventory::end() const noexcept
-{
-    return this->mData.end();
-}
-
-Inventory::const_iterator Inventory::cbegin() const noexcept
-{
-    return this->mData.begin();
-}
-
-Inventory::const_iterator Inventory::cend() const noexcept
-{
-    return this->mData.end();
+    return this->mData;
 }
 
 void Inventory::Add(Item aItem)

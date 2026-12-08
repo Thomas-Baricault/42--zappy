@@ -1,16 +1,15 @@
 #pragma once
 
-#include <memory>
 #include <queue>
 #include <string>
 #include <tbaricault/cli.hpp>
 #include <tbaricault/sockets.hpp>
 
-#include "../game/Trantorian.hpp"
 #include "../protocol/Command.hpp"
 
 
-// class Server;
+class Server;
+class Trantorian;
 
 
 class Client final
@@ -21,7 +20,7 @@ class Client final
 
         std::string mBuffer;
         std::queue<Command> mCommands;
-        std::shared_ptr<Trantorian> mTrantorian;
+        int mTrantorian = -1;
 
     public :
         enum class Type
@@ -32,6 +31,7 @@ class Client final
         };
 
         Type mType = Type::Unknown;
+        Server *mServer = nullptr;
 
         using tbaricault::sockets::tcp::Client::Client;
 
@@ -47,7 +47,8 @@ class Client final
         Client &operator=(const Client &) = delete;
         Client &operator=(Client &&aOther) noexcept = default;
 
+        Trantorian &GetTrantorian() const;
+
         void Parse(std::string &aMessage);
         void Run(int aTime);
-        // std::string Execute(Server &aServer, const Command &aCommand);
 };

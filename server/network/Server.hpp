@@ -1,5 +1,7 @@
 #pragma once
 
+#include <queue>
+#include <string>
 #include <tbaricault/sockets.hpp>
 
 #include "Client.hpp"
@@ -10,6 +12,7 @@ class Server final
 {
     private :
         int mTime;
+        std::queue<std::string> mEvents;
 
     protected :
         virtual void _handleConnect(Client &aClient) override;
@@ -26,6 +29,8 @@ class Server final
 
         Server &operator=(const Server &) = delete;
         Server &operator=(Server &&) noexcept = delete;
+
+        void PushEvent(const std::string &aEvent);
 
         bool Run();
 };
