@@ -19,10 +19,9 @@ class Direction final
 
         static Direction Random() noexcept;
 
-        Direction() = delete;
         Direction(const Direction &aOther) noexcept = default;
         Direction(Direction &&aOther) noexcept = default;
-        Direction(Value aValue) noexcept;
+        Direction(Value aValue = Value::North) noexcept;
         Direction(int aValue);
         Direction(const std::string &aValue);
 

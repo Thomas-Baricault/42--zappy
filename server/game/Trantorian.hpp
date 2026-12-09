@@ -48,6 +48,10 @@ class Trantorian final
         static int See(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Take(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
+        static int Pin(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Plv(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Ppo(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+
         Trantorian() = delete;
         Trantorian(const Trantorian &) = delete;
         Trantorian(Trantorian &&aOther) noexcept = default;

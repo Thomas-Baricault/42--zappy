@@ -7,7 +7,10 @@
 
 Direction Direction::Random() noexcept
 {
-    return Direction(Random::Instance().RandInt(0, 3));
+    return Direction(Random::Instance().RandInt(
+        static_cast<int>(Value::North),
+        static_cast<int>(Value::West)
+    ));
 }
 
 

@@ -10,6 +10,7 @@
 #include "network/Server.hpp"
 
 
+// TODO handle Ctrl+C
 int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand)
 {
     auto &vOut = aContext.getOut();

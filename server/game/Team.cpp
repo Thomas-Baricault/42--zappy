@@ -32,7 +32,7 @@ int Team::Tna(const tbaricault::cli::Context &, const tbaricault::cli::Command &
     {
         vClient.send(
             Command(Command::Tna())
-                .SetArg<tbaricault::cli::Positional<std::string>, std::string>("N", vName)
+                .SetArg<std::string>("N", vName)
         );
     }
     return 0;

@@ -1,3 +1,5 @@
+#include "../game/Direction.hpp"
+#include "../game/Item.hpp"
 #include "../game/Map.hpp"
 #include "../game/Team.hpp"
 #include "../game/Trantorian.hpp"
@@ -209,6 +211,199 @@ const Command &Command::Msz()
             .add(tbaricault::cli::Positional<int>()
                 .setName("Y")
                 .setDefault(0)),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pbc()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pbc")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n"))
+            .add(tbaricault::cli::Positional<std::string>()
+                .setName("M")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pdi()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pdi")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pdr()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pdr")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n"))
+            .add(tbaricault::cli::Positional<Item>()
+                .setName("i")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pex()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pex")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pfk()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pfk")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pgt()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pgt")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n"))
+            .add(tbaricault::cli::Positional<Item>()
+                .setName("i")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pic()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pic")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("L"))
+            .add(tbaricault::cli::Variadic<int>()
+                .setName("n")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pie()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pie")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("R")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pin()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Pin)
+            .setName("pin")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X")
+                .setDefault(0))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y")
+                .setDefault(0))
+            .add(tbaricault::cli::Variadic<int>()
+                .setName("q")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Plv()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Plv)
+            .setName("plv")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("L")
+                .setDefault(0)),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Pnw()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setName("pnw")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y"))
+            .add(tbaricault::cli::Positional<Direction>()
+                .setName("O"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("L"))
+            .add(tbaricault::cli::Positional<std::string>()
+                .setName("N")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Ppo()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Trantorian::Ppo)
+            .setName("ppo")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("n"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X")
+                .setDefault(0))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y")
+                .setDefault(0))
+            .add(tbaricault::cli::Positional<Direction>()
+                .setName("O")
+                .setDefault(Direction())),
         0
     );
     return vInstance;

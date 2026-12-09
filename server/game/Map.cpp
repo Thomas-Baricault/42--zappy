@@ -14,20 +14,18 @@ Map &Map::Instance()
 
 int Map::Bct(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    std::vector<int> vContent;
-    for (const auto &[vItem, vCount] : Map::Instance()[
+    const auto &vItems = Map::Instance()[
         tbaricault::math::Vector2<int>(
             aCommand.getArg<tbaricault::cli::Positional<int>>("X"),
             aCommand.getArg<tbaricault::cli::Positional<int>>("Y")
         )
-    ].GetItems().All())
-    {
-        for (int k = 0; k < vCount; k++)
-            vContent.push_back(vItem);
-    }
+    ].GetItems();
+    std::vector<int> vContent;
+    for (int i = 0; i < 7; i++)
+        vContent.push_back(vItems.Count(i));
     aCommand.getData<Client>()->send(
         Command(aCommand)
-            .SetArg<tbaricault::cli::Variadic<int>, std::vector<int>>("q", vContent)
+            .SetVarg<int>("q", vContent)
     );
     return 0;
 }
@@ -52,8 +50,8 @@ int Map::Msz(const tbaricault::cli::Context &, const tbaricault::cli::Command &a
 {
     aCommand.getData<Client>()->send(
         Command(Command::Msz())
-            .SetArg<tbaricault::cli::Positional<int>, int>("X", Map::Instance().GetSize().x)
-            .SetArg<tbaricault::cli::Positional<int>, int>("Y", Map::Instance().GetSize().y)
+            .SetArg<int>("X", Map::Instance().GetSize().x)
+            .SetArg<int>("Y", Map::Instance().GetSize().y)
     );
     return 0;
 }

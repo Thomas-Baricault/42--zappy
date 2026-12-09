@@ -21,10 +21,9 @@ class Item final
 
         static Item fromName(const std::string &aName);
 
-        Item() = delete;
         Item(const Item &aOther) noexcept = default;
         Item(Item &&aOther) noexcept = default;
-        Item(Value aValue) noexcept;
+        Item(Value aValue = Value::Food) noexcept;
         Item(int aValue);
         Item(const std::string &aValue);
 

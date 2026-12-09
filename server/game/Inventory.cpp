@@ -11,6 +11,13 @@ std::unordered_map<Item, int> &Inventory::All() noexcept
     return this->mData;
 }
 
+int Inventory::Count(Item aItem) const noexcept
+{
+    return this->mData.contains(aItem)
+        ? this->mData.at(aItem)
+        : 0;
+}
+
 void Inventory::Add(Item aItem)
 {
     this->mData[aItem]++;

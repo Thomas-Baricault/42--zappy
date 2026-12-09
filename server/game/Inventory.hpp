@@ -23,6 +23,7 @@ class Inventory
         const std::unordered_map<Item, int> &All() const noexcept;
         std::unordered_map<Item, int> &All() noexcept;
 
+        int Count(Item aItem) const noexcept;
         void Add(Item aItem);
         bool Remove(Item aItem);
 };

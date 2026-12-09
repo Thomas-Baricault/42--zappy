@@ -2,6 +2,7 @@
 #include <tbaricault/uniconvert.hpp>
 
 #include "../network/Client.hpp"
+#include "../protocol/Command.hpp"
 #include "../protocol/Response.hpp"
 #include "Egg.hpp"
 #include "Map.hpp"
@@ -233,6 +234,37 @@ int Trantorian::Take(const tbaricault::cli::Context &, const tbaricault::cli::Co
     }
     else
         vClient.send(Response::Ko());
+    return 0;
+}
+
+int Trantorian::Pin(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
+    std::vector<int> vItems;
+    for (int i = 0; i < 7; i++)
+        vItems.push_back(vTrantorian.mInventory.Count(i));
+    aCommand.getData<Client>()->send(Command(aCommand)
+        .SetArg<int>("X", vTrantorian.mPos.x)
+        .SetArg<int>("Y", vTrantorian.mPos.y)
+        .SetVarg<int>("q", vItems));
+    return 0;
+}
+
+int Trantorian::Plv(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
+    aCommand.getData<Client>()->send(Command(aCommand)
+        .SetArg<int>("L", vTrantorian.mLevel));
+    return 0;
+}
+
+int Trantorian::Ppo(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
+    aCommand.getData<Client>()->send(Command(aCommand)
+        .SetArg<int>("X", vTrantorian.mPos.x)
+        .SetArg<int>("Y", vTrantorian.mPos.y)
+        .SetArg<Direction>("O", vTrantorian.mDirection));
     return 0;
 }
 

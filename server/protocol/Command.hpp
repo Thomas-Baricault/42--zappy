@@ -2,6 +2,7 @@
 
 #include <string>
 #include <tbaricault/cli.hpp>
+#include <vector>
 #include <unordered_map>
 
 #include "Message.hpp"
@@ -33,6 +34,18 @@ class Command final
         static const Command &Bct();
         static const Command &Mct();
         static const Command &Msz();
+        static const Command &Pbc();
+        static const Command &Pdi();
+        static const Command &Pdr();
+        static const Command &Pex();
+        static const Command &Pfk();
+        static const Command &Pgt();
+        static const Command &Pic();
+        static const Command &Pie();
+        static const Command &Pin();
+        static const Command &Plv();
+        static const Command &Pnw();
+        static const Command &Ppo();
         static const Command &Tna();
 
         Command() = delete;
@@ -51,8 +64,10 @@ class Command final
 
         const tbaricault::cli::Command &GetCommand() const noexcept;
 
-        template<typename T, typename U>
-        Command &SetArg(const std::string &aName, const U &aValue) noexcept;
+        template<typename T>
+        Command &SetArg(const std::string &aName, const T &aValue) noexcept;
+        template<typename T>
+        Command &SetVarg(const std::string &aName, const std::vector<T> &aValue) noexcept;
 
         int Consume(int aTime) noexcept;
 };

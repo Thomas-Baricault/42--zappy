@@ -33,6 +33,9 @@ tbaricault::cli::Command &Client::GraphicCli()
         .add(Command::Bct().GetCommand())
         .add(Command::Mct().GetCommand())
         .add(Command::Msz().GetCommand())
+        .add(Command::Pin().GetCommand())
+        .add(Command::Plv().GetCommand())
+        .add(Command::Ppo().GetCommand())
         .add(Command::Tna().GetCommand());
     return vCli;
 }
@@ -50,7 +53,7 @@ void Client::Destroy()
     }
     return;
 }
-
+#include <iostream>
 void Client::Parse(std::string &aMessage)
 {
     try
@@ -122,6 +125,7 @@ void Client::Parse(std::string &aMessage)
     }
     catch (const std::exception &e)
     {
+        std::cout << e.what() << std::endl;
         this->Destroy();
     }
     return;
@@ -142,8 +146,9 @@ void Client::Run(int aTime)
             }
         }
     }
-    catch (const std::exception &)
+    catch (const std::exception &e)
     {
+        std::cout << e.what() << std::endl;
         this->Destroy();
     }
     return;
