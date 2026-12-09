@@ -5,12 +5,16 @@
 #include <unordered_map>
 
 
+class Team;
+
+
 class Egg
 {
     private :
         int mId = 0;
         std::string mTeam;
         tbaricault::math::Vector2<int> mPos;
+        int mRemaining = 600;
 
     public :
         static std::unordered_map<int, std::unique_ptr<Egg>> mAll;
@@ -26,4 +30,12 @@ class Egg
 
         Egg &operator=(const Egg &) = delete;
         Egg &operator=(Egg &&) = delete;
+
+        int GetId() const noexcept;
+        Team &GetTeam() const;
+        const tbaricault::math::Vector2<int> &GetPos() const noexcept;
+
+        void Destroy();
+
+        void Run(int aTime);
 };

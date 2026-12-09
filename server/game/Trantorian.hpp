@@ -11,6 +11,7 @@
 
 
 class Client;
+class Egg;
 class Team;
 
 
@@ -24,6 +25,7 @@ class Trantorian final
         tbaricault::math::Vector2<int> mPos;
         Direction mDirection;
         Inventory mInventory;
+        bool mFromEgg;
 
     public:
         static std::unordered_map<int, std::unique_ptr<Trantorian>> mAll;
@@ -31,6 +33,7 @@ class Trantorian final
         Client *mClient = nullptr;
 
         static Trantorian &New(const std::string &aTeam);
+        static Trantorian &New(const Egg &aEgg);
 
         static int Advance(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Broadcast(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
@@ -48,7 +51,7 @@ class Trantorian final
         Trantorian() = delete;
         Trantorian(const Trantorian &) = delete;
         Trantorian(Trantorian &&aOther) noexcept = default;
-        Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos);
+        Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos, bool aFromEgg = false);
 
         ~Trantorian() noexcept = default;
 
@@ -59,7 +62,7 @@ class Trantorian final
         Team &GetTeam() const;
         int GetLifeUnit() const noexcept;
         int GetLevel() const noexcept;
-        tbaricault::math::Vector2<int> GetPos() const noexcept;
+        const tbaricault::math::Vector2<int> &GetPos() const noexcept;
         Direction GetDirection() const noexcept;
         const ::Inventory &GetInventory() const noexcept;
 

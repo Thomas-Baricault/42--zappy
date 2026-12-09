@@ -1,4 +1,6 @@
 #include "Egg.hpp"
+#include "Team.hpp"
+#include "Trantorian.hpp"
 
 
 std::unordered_map<int, std::unique_ptr<Egg>> Egg::mAll = {};
@@ -18,5 +20,44 @@ Egg::Egg(std::string aTeam, tbaricault::math::Vector2<int> aPos)
 {
     while (Egg::mAll.contains(this->mId))
         this->mId++;
+    return;
+}
+
+
+int Egg::GetId() const noexcept
+{
+    return this->mId;
+}
+
+Team &Egg::GetTeam() const
+{
+    return *Team::mAll.at(this->mTeam);
+}
+
+const tbaricault::math::Vector2<int> &Egg::GetPos() const noexcept
+{
+    return this->mPos;
+}
+
+void Egg::Destroy()
+{
+    this->GetTeam().Unregister(*this);
+    Egg::mAll.erase(this->mId);
+    return;
+}
+
+void Egg::Run(int aTime)
+{
+    while (aTime)
+    {
+        int vUsed = std::min(this->mRemaining, aTime);
+        aTime -= vUsed;
+        this->mRemaining -= vUsed;
+        if (this->mRemaining == 0)
+        {
+            Trantorian::New(*this);
+            break;
+        }
+    }
     return;
 }

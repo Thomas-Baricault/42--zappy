@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 
+class Egg;
 class Trantorian;
 
 
@@ -14,6 +15,7 @@ class Team final
     private :
         std::string mName;
         int mLimit;
+        std::set<int> mEggs;
         std::set<int> mTrantorians;
 
     public :
@@ -34,6 +36,11 @@ class Team final
         const std::string &GetName() const noexcept;
         int GetFree() const noexcept;
 
+        void IncreaseLimit() noexcept;
+        void DecreaseLimit() noexcept;
+
+        void Register(Egg &aEgg);
         void Register(Trantorian &aTrantorian);
+        void Unregister(Egg &aEgg);
         void Unregister(Trantorian &aTrantorian);
 };

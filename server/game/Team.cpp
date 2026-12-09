@@ -1,5 +1,6 @@
 #include <stdexcept>
 
+#include "Egg.hpp"
 #include "Team.hpp"
 #include "Trantorian.hpp"
 
@@ -32,11 +33,37 @@ int Team::GetFree() const noexcept
     return mLimit - static_cast<int>(this->mTrantorians.size());
 }
 
+void Team::IncreaseLimit() noexcept
+{
+    this->mLimit++;
+    return;
+}
+
+void Team::DecreaseLimit() noexcept
+{
+    this->mLimit--;
+    return;
+}
+
+void Team::Register(Egg &aEgg)
+{
+    if (static_cast<int>(this->mEggs.size()) == this->mLimit)
+        throw std::runtime_error("team is full");
+    this->mTrantorians.insert(aTrantorian.GetId());
+    return;
+}
+
 void Team::Register(Trantorian &aTrantorian)
 {
     if (static_cast<int>(this->mTrantorians.size()) == this->mLimit)
         throw std::runtime_error("team is full");
     this->mTrantorians.insert(aTrantorian.GetId());
+    return;
+}
+
+void Team::Unregister(Egg &aEgg)
+{
+    this->mEggs.erase(aEgg.GetId());
     return;
 }
 

@@ -3,6 +3,7 @@
 
 #include "../network/Client.hpp"
 #include "../protocol/Response.hpp"
+#include "Egg.hpp"
 #include "Map.hpp"
 #include "Team.hpp"
 #include "Trantorian.hpp"
@@ -14,6 +15,14 @@ std::unordered_map<int, std::unique_ptr<Trantorian>> Trantorian::mAll = {};
 Trantorian &Trantorian::New(const std::string &aTeam)
 {
     auto vPtr = std::make_unique<Trantorian>(aTeam, Map::Instance().RandomPos());
+    int vId = vPtr->mId;
+    Trantorian::mAll[vId] = std::move(vPtr);
+    return *Trantorian::mAll[vId];
+}
+
+Trantorian &Trantorian::New(const Egg &aEgg)
+{
+    auto vPtr = std::make_unique<Trantorian>(aEgg.GetTeam().GetName(), aEgg.GetPos());
     int vId = vPtr->mId;
     Trantorian::mAll[vId] = std::move(vPtr);
     return *Trantorian::mAll[vId];
@@ -99,7 +108,7 @@ int Trantorian::Fork(const tbaricault::cli::Context &, const tbaricault::cli::Co
 {
     // TODO
     auto &vTrantorian = *aCommand.getData<Trantorian>();
-    // vTrantorian.GetTeam().LayEgg(vTrantorian.mPos);
+    Egg::New(vTrantorian.mTeam, vTrantorian.mPos);
     vTrantorian.mClient->send(Response::Ok());
     return 0;
 }
@@ -183,10 +192,11 @@ int Trantorian::Take(const tbaricault::cli::Context &, const tbaricault::cli::Co
 }
 
 
-Trantorian::Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos)
+Trantorian::Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos, bool aFromEgg)
     : mTeam(std::move(aTeam))
     , mPos(std::move(aPos))
     , mDirection(Direction::Random())
+    , mFromEgg(aFromEgg)
 {
     while (Trantorian::mAll.contains(this->mId))
         this->mId++;
@@ -216,7 +226,7 @@ int Trantorian::GetLevel() const noexcept
     return this->mLevel;
 }
 
-tbaricault::math::Vector2<int> Trantorian::GetPos() const noexcept
+const tbaricault::math::Vector2<int> &Trantorian::GetPos() const noexcept
 {
     return this->mPos;
 }
