@@ -1,18 +1,9 @@
 #include "Inventory.hpp"
 
 
-Inventory::operator std::string() const
+const std::unordered_map<Item, int> &Inventory::All() const noexcept
 {
-    std::string vResult = "{";
-    bool vFirst = true;
-    for (const auto &[vItem, vCount] : this->mData)
-    {
-        if (!vFirst)
-            vResult += ", ";
-        vResult += static_cast<std::string>(vItem) + ' ' + std::to_string(vCount);
-        vFirst = false;
-    }
-    return vResult + '}';
+    return this->mData;
 }
 
 std::unordered_map<Item, int> &Inventory::All() noexcept

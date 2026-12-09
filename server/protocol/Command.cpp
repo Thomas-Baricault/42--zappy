@@ -1,3 +1,5 @@
+#include "../game/Map.hpp"
+#include "../game/Team.hpp"
 #include "../game/Trantorian.hpp"
 #include "Command.hpp"
 
@@ -5,25 +7,24 @@
 const std::unordered_map<std::string, const Command *> &Command::All()
 {
     static std::unordered_map<std::string, const Command *> vAll = []{
-        std::vector<const Command &(*)()> vFactories = {
-            Command::Advance,
-            Command::Broadcast,
-            Command::ConnectNbr,
-            Command::Drop,
-            Command::Fork,
-            Command::Incantation,
-            Command::Inventory,
-            Command::Kick,
-            Command::Left,
-            Command::Right,
-            Command::See,
-            Command::Take
+        std::vector<const Command *> vCommands = {
+            &Command::Advance(),
+            &Command::Broadcast(),
+            &Command::ConnectNbr(),
+            &Command::Drop(),
+            &Command::Fork(),
+            &Command::Incantation(),
+            &Command::Inventory(),
+            &Command::Kick(),
+            &Command::Left(),
+            &Command::Right(),
+            &Command::See(),
+            &Command::Take()
         };
         std::unordered_map<std::string, const Command *> vAll;
-        for (auto vFactory : vFactories)
+        for (auto vCommand : vCommands)
         {
-            Command vCommand = vFactory();
-            vAll.insert({vCommand.GetCommand().getName(), &vCommand});
+            vAll.insert({vCommand->GetCommand().getName(), vCommand});
         }
         return vAll;
     }();
@@ -168,20 +169,83 @@ const Command &Command::Take()
     return vInstance;
 }
 
+const Command &Command::Bct()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Map::Bct)
+            .setName("bct")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y"))
+            .add(tbaricault::cli::Variadic<int>()
+                .setName("q")),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Mct()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Map::Mct)
+            .setName("mct"),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Msz()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Map::Msz)
+            .setName("msz")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X")
+                .setDefault(0))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y")
+                .setDefault(0)),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Tna()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Team::Tna)
+            .setName("tna")
+            .add(tbaricault::cli::Positional<std::string>()
+                .setName("N")
+                .setDefault("")),
+        0
+    );
+    return vInstance;
+}
+
 
 Command::Command(tbaricault::cli::Command aCommand, int aDelay) noexcept
     : mCommand(std::move(aCommand))
+    , mDelay(aDelay)
 {
-    this->mDelay = aDelay == -1
-        ? Command::All().at(this->mCommand.getName())->mDelay
-        : aDelay;
+    if (this->mDelay == -1)
+    {
+        this->mDelay = Command::All().contains(this->mCommand.getName())
+            ? Command::All().at(this->mCommand.getName())->mDelay
+            : 0;
+    }
     return;
 }
 
 
 Command::operator std::string() const
 {
-    return this->mCommand;
+    return static_cast<std::string>(this->mCommand) + '\n';
 }
 
 bool Command::IsReady() const noexcept

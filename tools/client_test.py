@@ -3,6 +3,7 @@ from sys import stderr
 
 
 client = socket(AF_INET, SOCK_STREAM)
+buffer = ""
 
 try:
     run = True
@@ -16,10 +17,16 @@ try:
                     print("[Connection closed]", file=stderr)
                     run = False
                 else:
-                    print("server:", message.decode("utf-8"), end="")
+                    buffer += message.decode("utf-8")
             except timeout:
                 break
         if run:
+            while True:
+                i = buffer.find('\n')
+                if i == -1:
+                    break
+                print("server:", buffer[:i])
+                buffer = buffer[i + 1:]
             message = input("\nclient: ")
             client.sendall(f"{message}\n".encode("utf-8"))
 except ConnectionRefusedError:

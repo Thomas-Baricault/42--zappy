@@ -1,6 +1,7 @@
 #pragma once
 
 #include <set>
+#include <string>
 #include <tbaricault/math.hpp>
 
 #include "Inventory.hpp"

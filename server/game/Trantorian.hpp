@@ -58,6 +58,8 @@ class Trantorian final
         Trantorian &operator=(const Trantorian &) = delete;
         Trantorian &operator=(Trantorian &&) = delete;
 
+        bool IsFromEgg() const noexcept;
+
         int GetId() const noexcept;
         Team &GetTeam() const;
         int GetLifeUnit() const noexcept;

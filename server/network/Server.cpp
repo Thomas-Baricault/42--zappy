@@ -1,13 +1,15 @@
 #include <chrono>
 #include <vector>
 
+#include "../game/Egg.hpp"
 #include "../game/Trantorian.hpp"
+#include "../protocol/Response.hpp"
 #include "Server.hpp"
 
 
 void Server::_handleConnect(Client &aClient)
 {
-    aClient.send("BIENVENUE\n");
+    aClient.send(Response::Welcome());
     aClient.mServer = this;
     return;
 }
@@ -62,16 +64,29 @@ bool Server::Run()
         else
         {
             vTime += vResolution * vCount;
+            std::vector<Egg *> vEggs;
+            for (const auto &[_, vEgg] : Egg::mAll)
+                vEggs.push_back(&*vEgg);
             std::vector<Trantorian *> vTrantorians;
             for (const auto &[_, vTrantorian] : Trantorian::mAll)
-                vTrantorians.push_back(&*vTrantorian);
+                if (vTrantorian->mClient == nullptr)
+                    vTrantorians.push_back(&*vTrantorian);
+            for (auto vEgg : vEggs)
+                vEgg->Run(vCount);
             for (auto vTrantorian : vTrantorians)
                 vTrantorian->Run(vCount);
+            for (auto &vClient : this->_clients)
+            {
+                if (vClient->mTrantorian)
+                    vClient->mTrantorian->Run(vCount);
+                else
+                    vClient->Run(vCount);
+            }
             while (!this->mEvents.empty())
             {
                 for (auto &vClient : this->_clients)
-                    if ((*vClient).mType == Client::Type::Graphic)
-                        (*vClient).send(this->mEvents.front());
+                    if (vClient->mType == Client::Type::Graphic)
+                        vClient->send(this->mEvents.front());
                 this->mEvents.pop();
             }
             vWait = 0;

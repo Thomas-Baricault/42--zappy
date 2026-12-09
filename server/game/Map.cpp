@@ -1,5 +1,7 @@
 #include <stdexcept>
 
+#include "../network/Client.hpp"
+#include "../protocol/Command.hpp"
 #include "Map.hpp"
 #include "Random.hpp"
 
@@ -8,6 +10,52 @@ Map &Map::Instance()
 {
     static Map aInstance;
     return aInstance;
+}
+
+int Map::Bct(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    std::vector<int> vContent;
+    for (const auto &[vItem, vCount] : Map::Instance()[
+        tbaricault::math::Vector2<int>(
+            aCommand.getArg<tbaricault::cli::Positional<int>>("X"),
+            aCommand.getArg<tbaricault::cli::Positional<int>>("Y")
+        )
+    ].GetItems().All())
+    {
+        for (int k = 0; k < vCount; k++)
+            vContent.push_back(vItem);
+    }
+    aCommand.getData<Client>()->send(
+        Command(aCommand)
+            .SetArg<tbaricault::cli::Variadic<int>, std::vector<int>>("q", vContent)
+    );
+    return 0;
+}
+
+int Map::Mct(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand)
+{
+    for (int y = 0; y < Map::Instance().GetSize().y; y++)
+    {
+        for (int x = 0; x < Map::Instance().GetSize().x; x++)
+        {
+            auto vCommand = Command::Bct().GetCommand();
+            vCommand.setData(aCommand.getData());
+            vCommand.getArg<tbaricault::cli::Positional<int>>("X").setValue(x);
+            vCommand.getArg<tbaricault::cli::Positional<int>>("Y").setValue(y);
+            Map::Bct(aContext, vCommand);
+        }
+    }
+    return 0;
+}
+
+int Map::Msz(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    aCommand.getData<Client>()->send(
+        Command(Command::Msz())
+            .SetArg<tbaricault::cli::Positional<int>, int>("X", Map::Instance().GetSize().x)
+            .SetArg<tbaricault::cli::Positional<int>, int>("Y", Map::Instance().GetSize().y)
+    );
+    return 0;
 }
 
 

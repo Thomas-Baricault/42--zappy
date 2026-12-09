@@ -3,6 +3,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <tbaricault/cli.hpp>
 #include <unordered_map>
 
 
@@ -23,6 +24,8 @@ class Team final
 
         static Team &New(const std::string &aName, int aLimit);
 
+        static int Tna(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+
         Team() = delete;
         Team(const Team &) = delete;
         Team(Team &&aOther) noexcept = default;
@@ -36,8 +39,7 @@ class Team final
         const std::string &GetName() const noexcept;
         int GetFree() const noexcept;
 
-        void IncreaseLimit() noexcept;
-        void DecreaseLimit() noexcept;
+        Trantorian &GetTrantorian() const;
 
         void Register(Egg &aEgg);
         void Register(Trantorian &aTrantorian);

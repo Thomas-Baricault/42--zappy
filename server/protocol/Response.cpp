@@ -3,6 +3,11 @@
 #include "Response.hpp"
 
 
+Response Response::Welcome()
+{
+    return Response("BIENVENUE");
+}
+
 Response Response::Ok()
 {
     return Response("ok");

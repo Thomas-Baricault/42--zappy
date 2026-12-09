@@ -30,6 +30,11 @@ class Command final
         static const Command &See();
         static const Command &Take();
 
+        static const Command &Bct();
+        static const Command &Mct();
+        static const Command &Msz();
+        static const Command &Tna();
+
         Command() = delete;
         Command(const Command &aOther) = default;
         Command(Command &&aOther) noexcept = default;
@@ -46,5 +51,11 @@ class Command final
 
         const tbaricault::cli::Command &GetCommand() const noexcept;
 
+        template<typename T, typename U>
+        Command &SetArg(const std::string &aName, const U &aValue) noexcept;
+
         int Consume(int aTime) noexcept;
 };
+
+
+#include "Command.tpp"

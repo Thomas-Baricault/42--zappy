@@ -20,7 +20,6 @@ class Client final
 
         std::string mBuffer;
         std::queue<Command> mCommands;
-        Trantorian *mTrantorian = nullptr;
 
     public :
         enum class Type
@@ -32,6 +31,7 @@ class Client final
 
         Type mType = Type::Unknown;
         Server *mServer = nullptr;
+        Trantorian *mTrantorian = nullptr;
 
         using tbaricault::sockets::tcp::Client::Client;
 
@@ -46,8 +46,6 @@ class Client final
 
         Client &operator=(const Client &) = delete;
         Client &operator=(Client &&aOther) noexcept = default;
-
-        Trantorian &GetTrantorian() const;
 
         void Destroy();
 

@@ -7,7 +7,6 @@
 #include "Map.hpp"
 #include "Team.hpp"
 #include "Trantorian.hpp"
-#include "View.hpp"
 
 
 std::unordered_map<int, std::unique_ptr<Trantorian>> Trantorian::mAll = {};
@@ -22,7 +21,7 @@ Trantorian &Trantorian::New(const std::string &aTeam)
 
 Trantorian &Trantorian::New(const Egg &aEgg)
 {
-    auto vPtr = std::make_unique<Trantorian>(aEgg.GetTeam().GetName(), aEgg.GetPos());
+    auto vPtr = std::make_unique<Trantorian>(aEgg.GetTeam().GetName(), aEgg.GetPos(), true);
     int vId = vPtr->mId;
     Trantorian::mAll[vId] = std::move(vPtr);
     return *Trantorian::mAll[vId];
@@ -30,15 +29,17 @@ Trantorian &Trantorian::New(const Egg &aEgg)
 
 int Trantorian::Advance(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.Move(vTrantorian.mDirection);
-    vTrantorian.mClient->send(Response::Ok());
+    vClient.send(Response::Ok());
     return 0;
 }
 
 int Trantorian::Broadcast(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
     const std::string &vMessage = aCommand.getArg<tbaricault::cli::Positional<std::string>>("texte");
     for (const auto &[vId, vPtr] : Trantorian::mAll)
     {
@@ -68,14 +69,15 @@ int Trantorian::Broadcast(const tbaricault::cli::Context &, const tbaricault::cl
         }
         vOther.mClient->send(Response::Message(vFrom, vMessage));
     }
-    vTrantorian.mClient->send(Response::Ok());
+    vClient.send(Response::Ok());
     return 0;
 }
 
 int Trantorian::ConnectNbr(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
-    vTrantorian.mClient->send(
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
+    vClient.send(
         tbaricault::uniconvert::convert<
             int,
             std::string
@@ -86,51 +88,58 @@ int Trantorian::ConnectNbr(const tbaricault::cli::Context &, const tbaricault::c
 
 int Trantorian::Drop(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
-    try
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
+    Item vItem = Item::fromName(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
+    if (!vTrantorian.mInventory.Remove(vItem))
     {
-        Item vItem(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
-        if (!vTrantorian.mInventory.Remove(vItem))
-        {
-            Map::Instance()[vTrantorian.mPos].GetItems().Add(vItem);
-            vTrantorian.mClient->send(Response::Ok());
-            return 0;
-        }
+        Map::Instance()[vTrantorian.mPos].GetItems().Add(vItem);
+        vClient.send(Response::Ok());
     }
-    catch (const std::exception &)
-    {
-    }
-    vTrantorian.mClient->send(Response::Ko());
+    else
+        vClient.send(Response::Ko());
     return 0;
 }
 
 int Trantorian::Fork(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    // TODO
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
     Egg::New(vTrantorian.mTeam, vTrantorian.mPos);
-    vTrantorian.mClient->send(Response::Ok());
+    vClient.send(Response::Ok());
     return 0;
 }
 
 int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     // TODO
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
-    vTrantorian.mClient->send(Response::Ok());
+    auto &vClient = *aCommand.getData<Client>();
+    // auto &vTrantorian = *vClient.mTrantorian;
+    vClient.send(Response::Ok());
     return 0;
 }
 
 int Trantorian::Inventory(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
-    vTrantorian.mClient->send(Response(vTrantorian.mInventory));
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
+    std::string vResult = "{";
+    bool vFirst = true;
+    for (const auto &[vItem, vCount] : vTrantorian.GetInventory().All())
+    {
+        if (!vFirst)
+            vResult += ", ";
+        vResult += vItem.toName() + ' ' + std::to_string(vCount);
+        vFirst = false;
+    }
+    vClient.send(Response(vResult + '}'));
     return 0;
 }
 
 int Trantorian::Kick(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
     std::set<int> vPlayers = Map::Instance()[vTrantorian.mPos].GetTrantorians();
     for (auto vId : vPlayers)
     {
@@ -141,53 +150,89 @@ int Trantorian::Kick(const tbaricault::cli::Context &, const tbaricault::cli::Co
             vOther.mClient->send(Response::Move(vTrantorian.mDirection.Opposite()));
         }
     }
-    vTrantorian.mClient->send(Response::Ok());
+    vClient.send(Response::Ok());
     return 0;
 }
 
 int Trantorian::Left(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.mDirection = vTrantorian.mDirection.Left();
-    vTrantorian.mClient->send(Response::Ok());
+    vClient.send(Response::Ok());
     return 0;
 }
 
 int Trantorian::Right(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.mDirection = vTrantorian.mDirection.Right();
-    vTrantorian.mClient->send(Response::Ok());
+    vClient.send(Response::Ok());
     return 0;
 }
 
 int Trantorian::See(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
-    vTrantorian.mClient->send(Response(View(vTrantorian)));
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
+    std::string vResult = "{";
+    bool vFirst = true;
+    for (int i = 0; i <= vTrantorian.mLevel; i++)
+    {
+        for (int j = -i; j <= i; j++)
+        {
+            Cell &vCell = Map::Instance()[
+                Map::Instance().Clamp(
+                    vTrantorian.mDirection.Vector() * i +
+                    vTrantorian.mDirection.Left().Vector() * j
+                )
+            ];
+            if (vFirst)
+                vResult += ", ";
+            bool vFirst2 = true;
+            for (const auto &[vItem, vCount] : vCell.GetItems().All())
+            {
+                for (int k = 0; k < vCount; k++)
+                {
+                    if (vFirst2)
+                        vResult += ' ';
+                    vResult += vItem.toName();
+                    vFirst2 = false;
+                }
+            }
+            for (auto vId : vCell.GetTrantorians())
+            {
+                if (vId != vTrantorian.mId)
+                {
+                    if (vFirst2)
+                        vResult += ' ';
+                    vResult += "player";
+                    vFirst2 = false;
+                }
+            }
+            vFirst = false;
+        }
+    }
+    vClient.send(Response(vResult + '}'));
     return 0;
 }
 
 int Trantorian::Take(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *aCommand.getData<Trantorian>();
-    try
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
+    Item vItem = Item::fromName(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
+    if (Map::Instance()[vTrantorian.mPos].GetItems().Remove(vItem))
     {
-        Item vItem(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
-        if (Map::Instance()[vTrantorian.mPos].GetItems().Remove(vItem))
-        {
-            if (vItem == Item::Value::Food)
-                vTrantorian.mLifeUnits += 126;
-            else
-                vTrantorian.mInventory.Add(vItem);
-            vTrantorian.mClient->send(Response::Ok());
-            return 0;
-        }
+        if (vItem == Item(Item::Value::Food))
+            vTrantorian.mLifeUnits += 126;
+        else
+            vTrantorian.mInventory.Add(vItem);
+        vClient.send(Response::Ok());
     }
-    catch (const std::exception &)
-    {
-    }
-    vTrantorian.mClient->send(Response::Ko());
+    else
+        vClient.send(Response::Ko());
     return 0;
 }
 
@@ -205,6 +250,11 @@ Trantorian::Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos, b
     return;
 }
 
+
+bool Trantorian::IsFromEgg() const noexcept
+{
+    return this->mFromEgg;
+}
 
 int Trantorian::GetId() const noexcept
 {

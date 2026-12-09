@@ -13,6 +13,7 @@ class Response final
         std::string mData;
 
     public :
+        static Response Welcome();
         static Response Ko();
         static Response Ok();
         static Response Dead();

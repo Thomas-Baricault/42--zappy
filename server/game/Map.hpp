@@ -1,5 +1,6 @@
 #pragma once
 
+#include <tbaricault/cli.hpp>
 #include <tbaricault/math.hpp>
 #include <vector>
 
@@ -14,6 +15,10 @@ class Map final
 
     public :
         static Map &Instance();
+
+        static int Bct(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Mct(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Msz(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
         Map() noexcept = default;
         Map(const Map &) = delete;

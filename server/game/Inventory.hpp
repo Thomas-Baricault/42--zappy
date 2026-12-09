@@ -20,8 +20,7 @@ class Inventory
         Inventory &operator=(const Inventory &aOther) = default;
         Inventory &operator=(Inventory &&aOther) noexcept = default;
 
-        operator std::string() const;
-
+        const std::unordered_map<Item, int> &All() const noexcept;
         std::unordered_map<Item, int> &All() noexcept;
 
         void Add(Item aItem);
