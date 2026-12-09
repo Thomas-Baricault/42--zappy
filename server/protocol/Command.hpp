@@ -32,6 +32,10 @@ class Command final
         static const Command &Take();
 
         static const Command &Bct();
+        static const Command &Ebo();
+        static const Command &Edi();
+        static const Command &Eht();
+        static const Command &Enw();
         static const Command &Mct();
         static const Command &Msz();
         static const Command &Pbc();
@@ -46,6 +50,12 @@ class Command final
         static const Command &Plv();
         static const Command &Pnw();
         static const Command &Ppo();
+        static const Command &Sbp();
+        static const Command &Seg();
+        static const Command &Sgt();
+        static const Command &Smg();
+        static const Command &Sst();
+        static const Command &Suc();
         static const Command &Tna();
 
         Command() = delete;
@@ -65,9 +75,14 @@ class Command final
         const tbaricault::cli::Command &GetCommand() const noexcept;
 
         template<typename T>
-        Command &SetArg(const std::string &aName, const T &aValue) noexcept;
+        const T &GetArg(const std::string &aName) const noexcept;
         template<typename T>
-        Command &SetVarg(const std::string &aName, const std::vector<T> &aValue) noexcept;
+        const std::vector<T> &GetVarg(const std::string &aName) const noexcept;
+
+        template<typename T>
+        Command &SetArg(const std::string &aName, const T &aValue);
+        template<typename T>
+        Command &SetVarg(const std::string &aName, const std::vector<T> &aValue);
 
         int Consume(int aTime) noexcept;
 };

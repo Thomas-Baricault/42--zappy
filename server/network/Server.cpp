@@ -3,9 +3,12 @@
 
 #include "../game/Egg.hpp"
 #include "../game/Trantorian.hpp"
+#include "../protocol/Command.hpp"
 #include "../protocol/Response.hpp"
 #include "Server.hpp"
 
+
+std::unique_ptr<Server> Server::mInstance = nullptr;
 
 void Server::_handleConnect(Client &aClient)
 {
@@ -24,6 +27,39 @@ void Server::_handleMessage(Client &aClient, std::string &aMessage)
 {
     aClient.Parse(aMessage);
     return;
+}
+
+Server &Server::New(int aTime)
+{
+    Server::mInstance = std::make_unique<Server>(aTime);
+    return Server::Instance();
+}
+
+Server &Server::Instance()
+{
+    return *Server::mInstance;
+}
+
+int Server::Sgt(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    aCommand.getData<Client>()->send(
+        Command(Command::Sgt())
+            .SetArg<int>("T", Server::Instance().mTime)
+    );
+    return 0;
+}
+
+int Server::Sst(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    int vTime = aCommand.getArg<tbaricault::cli::Positional<int>>("T");
+    if (vTime < 1)
+        throw std::runtime_error("'T' has to be greater than 0");
+    Server::Instance().mTime = vTime;
+    aCommand.getData<Client>()->send(
+        Command(Command::Sgt())
+            .SetArg<int>("T", Server::Instance().mTime)
+    );
+    return 0;
 }
 
 

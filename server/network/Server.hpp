@@ -1,6 +1,7 @@
 #pragma once
 
 #include <queue>
+#include <memory>
 #include <string>
 #include <tbaricault/sockets.hpp>
 
@@ -12,6 +13,8 @@ class Server final
     : public tbaricault::sockets::tcp::Server<Client>
 {
     private :
+        static std::unique_ptr<Server> mInstance;
+
         int mTime;
         std::queue<std::string> mEvents;
 
@@ -21,6 +24,12 @@ class Server final
         virtual void _handleMessage(Client &aClient, std::string &aMessage) override;
 
     public :
+        static Server &New(int aTime);
+        static Server &Instance();
+
+        static int Sgt(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Sst(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+
         Server() noexcept = delete;
         Server(const Server &) = delete;
         Server(Server &&aOther) noexcept = default;

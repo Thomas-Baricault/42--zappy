@@ -36,6 +36,8 @@ tbaricault::cli::Command &Client::GraphicCli()
         .add(Command::Pin().GetCommand())
         .add(Command::Plv().GetCommand())
         .add(Command::Ppo().GetCommand())
+        .add(Command::Sgt().GetCommand())
+        .add(Command::Sst().GetCommand())
         .add(Command::Tna().GetCommand());
     return vCli;
 }
