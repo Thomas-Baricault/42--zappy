@@ -6,6 +6,7 @@
 #include <tbaricault/math.hpp>
 #include <unordered_map>
 
+#include "../protocol/Command.hpp"
 #include "Direction.hpp"
 #include "Inventory.hpp"
 
@@ -79,6 +80,10 @@ class Trantorian final
 
         void Run(int aTime);
 
-        void Pnw();
-        void Ppo();
+        Command Pdi() const;
+        Command Pex() const;
+        Command Pin() const;
+        Command Plv() const;
+        Command Pnw() const;
+        Command Ppo() const;
 };

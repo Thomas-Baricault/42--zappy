@@ -26,7 +26,7 @@ Trantorian &Trantorian::New(Egg &aEgg)
     auto vPtr = std::make_unique<Trantorian>(aEgg.GetTeam().GetName(), aEgg.GetPos(), true);
     int vId = vPtr->mId;
     Trantorian::mAll[vId] = std::move(vPtr);
-    aEgg.Ebo();
+    Server::Instance().PushEvent(aEgg.Ebo());
     aEgg.Destroy();
     return *Trantorian::mAll[vId];
 }
@@ -36,7 +36,7 @@ int Trantorian::Advance(const tbaricault::cli::Context &, const tbaricault::cli:
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.Move(vTrantorian.mDirection);
-    vTrantorian.Ppo();
+    Server::Instance().PushEvent(vTrantorian.Ppo());
     vClient.send(Response::Ok());
     return 0;
 }
@@ -74,6 +74,9 @@ int Trantorian::Broadcast(const tbaricault::cli::Context &, const tbaricault::cl
         }
         vOther.mClient->send(Response::Message(vFrom, vMessage));
     }
+    Server::Instance().PushEvent(Command(Command::Pbc())
+        .SetArg("n", vTrantorian.mId)
+        .SetArg("M", vMessage));
     vClient.send(Response::Ok());
     return 0;
 }
@@ -95,10 +98,16 @@ int Trantorian::Drop(const tbaricault::cli::Context &, const tbaricault::cli::Co
 {
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
+    auto &vCell = Map::Instance()[vTrantorian.mPos];
     Item vItem = Item::fromName(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
     if (!vTrantorian.mInventory.Remove(vItem))
     {
-        Map::Instance()[vTrantorian.mPos].GetItems().Add(vItem);
+        vCell.GetItems().Add(vItem);
+        Server::Instance().PushEvent(Command(Command::Pdr())
+            .SetArg("n", vTrantorian.mId)
+            .SetArg("i", vItem));
+        Server::Instance().PushEvent(vTrantorian.Pin());
+        Server::Instance().PushEvent(vCell.Bct());
         vClient.send(Response::Ok());
     }
     else
@@ -110,7 +119,7 @@ int Trantorian::Fork(const tbaricault::cli::Context &, const tbaricault::cli::Co
 {
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
-    Egg::New(vTrantorian.mTeam, vTrantorian.mPos);
+    Server::Instance().PushEvent(Egg::New(vTrantorian).Enw());
     vClient.send(Response::Ok());
     return 0;
 }
@@ -146,12 +155,14 @@ int Trantorian::Kick(const tbaricault::cli::Context &, const tbaricault::cli::Co
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     std::set<int> vPlayers = Map::Instance()[vTrantorian.mPos].GetTrantorians();
+    Server::Instance().PushEvent(vTrantorian.Pex());
     for (auto vId : vPlayers)
     {
         if (vId != vTrantorian.mId)
         {
             Trantorian &vOther = *Trantorian::mAll.at(vId);
             vOther.Move(vTrantorian.mDirection);
+            Server::Instance().PushEvent(vOther.Ppo());
             vOther.mClient->send(Response::Move(vTrantorian.mDirection.Opposite()));
         }
     }
@@ -164,7 +175,7 @@ int Trantorian::Left(const tbaricault::cli::Context &, const tbaricault::cli::Co
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.mDirection = vTrantorian.mDirection.Left();
-    vTrantorian.Ppo();
+    Server::Instance().PushEvent(vTrantorian.Ppo());
     vClient.send(Response::Ok());
     return 0;
 }
@@ -174,7 +185,7 @@ int Trantorian::Right(const tbaricault::cli::Context &, const tbaricault::cli::C
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.mDirection = vTrantorian.mDirection.Right();
-    vTrantorian.Ppo();
+    Server::Instance().PushEvent(vTrantorian.Ppo());
     vClient.send(Response::Ok());
     return 0;
 }
@@ -229,13 +240,19 @@ int Trantorian::Take(const tbaricault::cli::Context &, const tbaricault::cli::Co
 {
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
+    auto &vCell = Map::Instance()[vTrantorian.mPos];
     Item vItem = Item::fromName(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
-    if (Map::Instance()[vTrantorian.mPos].GetItems().Remove(vItem))
+    if (vCell.GetItems().Remove(vItem))
     {
         if (vItem == Item(Item::Value::Food))
             vTrantorian.mLifeUnits += 126;
         else
             vTrantorian.mInventory.Add(vItem);
+        Server::Instance().PushEvent(Command(Command::Pgt())
+            .SetArg("n", vTrantorian.mId)
+            .SetArg("i", vItem));
+        Server::Instance().PushEvent(vTrantorian.Pin());
+        Server::Instance().PushEvent(vCell.Bct());
         vClient.send(Response::Ok());
     }
     else
@@ -245,32 +262,19 @@ int Trantorian::Take(const tbaricault::cli::Context &, const tbaricault::cli::Co
 
 int Trantorian::Pin(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
-    std::vector<int> vItems;
-    for (int i = 0; i < 7; i++)
-        vItems.push_back(vTrantorian.mInventory.Count(i));
-    aCommand.getData<Client>()->send(Command(aCommand)
-        .SetArg("X", vTrantorian.mPos.x)
-        .SetArg("Y", vTrantorian.mPos.y)
-        .SetVarg("q", vItems));
+    aCommand.getData<Client>()->send(Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"))->Pin());
     return 0;
 }
 
 int Trantorian::Plv(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
-    aCommand.getData<Client>()->send(Command(aCommand)
-        .SetArg("L", vTrantorian.mLevel));
+    aCommand.getData<Client>()->send(Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"))->Plv());
     return 0;
 }
 
 int Trantorian::Ppo(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
-    aCommand.getData<Client>()->send(Command(aCommand)
-        .SetArg("X", vTrantorian.mPos.x)
-        .SetArg("Y", vTrantorian.mPos.y)
-        .SetArg("O", vTrantorian.mDirection));
+    aCommand.getData<Client>()->send(Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"))->Ppo());
     return 0;
 }
 
@@ -373,26 +377,53 @@ void Trantorian::Run(int aTime)
     return;
 }
 
-void Trantorian::Pnw()
+Command Trantorian::Pdi() const
 {
-    Server::Instance().PushEvent(
-        Command(Command::Pnw())
-            .SetArg("n", this->mId)
-            .SetArg("X", this->mPos.x)
-            .SetArg("Y", this->mPos.y)
-            .SetArg("O", this->mDirection)
-            .SetArg("L", this->mLevel)
-            .SetArg("N", this->mTeam)
-    );
+    return Command(Command::Pdi())
+        .SetArg("n", this->mId);
 }
 
-void Trantorian::Ppo()
+Command Trantorian::Pex() const
 {
-    Server::Instance().PushEvent(
-        Command(Command::Ppo())
-            .SetArg("n", this->mId)
-            .SetArg("X", this->mPos.x)
-            .SetArg("Y", this->mPos.y)
-            .SetArg("O", this->mDirection)
-    );
+    return Command(Command::Pex())
+        .SetArg("n", this->mId);
+}
+
+Command Trantorian::Pin() const
+{
+    std::vector<int> vItems;
+    for (int i = 0; i < 7; i++)
+        vItems.push_back(this->mInventory.Count(i));
+    return Command(Command::Pin())
+        .SetArg("n", this->mId)
+        .SetArg("X", this->mPos.x)
+        .SetArg("Y", this->mPos.y)
+        .SetVarg("q", vItems);
+}
+
+Command Trantorian::Plv() const
+{
+    return Command(Command::Plv())
+        .SetArg("n", this->mId)
+        .SetArg("L", this->mLevel);
+}
+
+Command Trantorian::Pnw() const
+{
+    return Command(Command::Pnw())
+        .SetArg("n", this->mId)
+        .SetArg("X", this->mPos.x)
+        .SetArg("Y", this->mPos.y)
+        .SetArg("O", this->mDirection)
+        .SetArg("L", this->mLevel)
+        .SetArg("N", this->mTeam);
+}
+
+Command Trantorian::Ppo() const
+{
+    return Command(Command::Ppo())
+        .SetArg("n", this->mId)
+        .SetArg("X", this->mPos.x)
+        .SetArg("Y", this->mPos.y)
+        .SetArg("O", this->mDirection);
 }

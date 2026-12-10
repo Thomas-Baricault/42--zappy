@@ -6,6 +6,8 @@
 #include <tbaricault/cli.hpp>
 #include <unordered_map>
 
+#include "../protocol/Command.hpp"
+
 
 class Egg;
 class Trantorian;
@@ -45,4 +47,6 @@ class Team final
         void Register(Trantorian &aTrantorian);
         void Unregister(Egg &aEgg);
         void Unregister(Trantorian &aTrantorian);
+
+        Command Tna() const;
 };

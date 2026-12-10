@@ -3,6 +3,7 @@
 #include <tbaricault/uniconvert.hpp>
 
 #include "../game/Direction.hpp"
+#include "../game/Egg.hpp"
 #include "../game/Map.hpp"
 #include "../game/Team.hpp"
 #include "../game/Trantorian.hpp"
@@ -77,14 +78,28 @@ void Client::Parse(std::string &aMessage)
                 case Type::Unknown:
                 {
                     if (aMessage == "GRAPHIC")
+                    {
                         this->mType = Type::Graphic;
+                        auto &vMap = Map::Instance();
+                        this->send(vMap.Msz());
+                        this->send(Server::Instance().Sgt());
+                        for (int y = 0; y < vMap.GetSize().y; y++)
+                            for (int x = 0; x < vMap.GetSize().x; x++)
+                                this->send(vMap[{x, y}].Bct());
+                        for (const auto &[_, vTeam] : Team::mAll)
+                            this->send(vTeam->Tna());
+                        for (const auto &[_, vTrantorian] : Trantorian::mAll)
+                            this->send(vTrantorian->Pnw());
+                        for (const auto &[_, vEgg] : Egg::mAll)
+                            this->send(vEgg->Enw());
+                    }
                     else
                     {
                         this->mType = Type::Ai;
                         Trantorian &vTrantorian = Team::mAll.at(aMessage)->GetTrantorian();
                         this->mTrantorian = &vTrantorian;
                         vTrantorian.mClient = this;
-                        vTrantorian.Pnw();
+                        Server::Instance().PushEvent(vTrantorian.Pnw());
                         this->send(
                             tbaricault::uniconvert::convert<
                                 int,

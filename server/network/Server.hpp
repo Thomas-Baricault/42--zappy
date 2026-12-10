@@ -5,6 +5,7 @@
 #include <string>
 #include <tbaricault/sockets.hpp>
 
+#include "../protocol/Command.hpp"
 #include "Client.hpp"
 
 
@@ -43,4 +44,6 @@ class Server final
         void PushEvent(const std::string &aEvent);
 
         bool Run();
+
+        Command Sgt() const;
 };

@@ -4,14 +4,18 @@
 #include <tbaricault/math.hpp>
 #include <unordered_map>
 
+#include "../protocol/Command.hpp"
+
 
 class Team;
+class Trantorian;
 
 
 class Egg
 {
     private :
         int mId = 0;
+        int mFrom;
         std::string mTeam;
         tbaricault::math::Vector2<int> mPos;
         bool mHatched = false;
@@ -20,12 +24,12 @@ class Egg
     public :
         static std::unordered_map<int, std::unique_ptr<Egg>> mAll;
 
-        static Egg &New(const std::string &aTeam, const tbaricault::math::Vector2<int> &aPos);
+        static Egg &New(const Trantorian &aTrantorian);
 
         Egg() = delete;
         Egg(const Egg &) = delete;
         Egg(Egg &&aOther) noexcept = default;
-        Egg(std::string aTeam, tbaricault::math::Vector2<int> aPos);
+        Egg(const Trantorian &aTrantorian);
 
         ~Egg() noexcept = default;
 
@@ -42,5 +46,8 @@ class Egg
 
         void Run(int aTime);
 
-        void Ebo();
+        Command Ebo() const;
+        Command Edi() const;
+        Command Eht() const;
+        Command Enw() const;
 };

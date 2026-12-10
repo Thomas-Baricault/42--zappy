@@ -3,7 +3,6 @@
 
 #include "../game/Egg.hpp"
 #include "../game/Trantorian.hpp"
-#include "../protocol/Command.hpp"
 #include "../protocol/Response.hpp"
 #include "Server.hpp"
 
@@ -41,10 +40,7 @@ Server &Server::Instance()
 
 int Server::Sgt(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    aCommand.getData<Client>()->send(
-        Command(Command::Sgt())
-            .SetArg("T", Server::Instance().mTime)
-    );
+    aCommand.getData<Client>()->send(Server::Instance().Sgt());
     return 0;
 }
 
@@ -54,10 +50,7 @@ int Server::Sst(const tbaricault::cli::Context &, const tbaricault::cli::Command
     if (vTime < 1)
         throw std::runtime_error("'T' has to be greater than 0");
     Server::Instance().mTime = vTime;
-    aCommand.getData<Client>()->send(
-        Command(Command::Sgt())
-            .SetArg("T", Server::Instance().mTime)
-    );
+    aCommand.getData<Client>()->send(Server::Instance().Sgt());
     return 0;
 }
 
@@ -117,4 +110,10 @@ bool Server::Run()
         }
     }
     return false;
+}
+
+Command Server::Sgt() const
+{
+    return Command(Command::Sgt())
+        .SetArg("T", this->mTime);
 }

@@ -1,7 +1,6 @@
 #include <stdexcept>
 
 #include "../network/Client.hpp"
-#include "../protocol/Command.hpp"
 #include "Map.hpp"
 #include "Random.hpp"
 
@@ -36,11 +35,7 @@ int Map::Mct(const tbaricault::cli::Context &, const tbaricault::cli::Command &a
 
 int Map::Msz(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    aCommand.getData<Client>()->send(
-        Command(Command::Msz())
-            .SetArg("X", Map::Instance().GetSize().x)
-            .SetArg("Y", Map::Instance().GetSize().y)
-    );
+    aCommand.getData<Client>()->send(Map::Instance().Msz());
     return 0;
 }
 
@@ -140,3 +135,10 @@ void Map::Resize(const tbaricault::math::Vector2<int> &aSize)
 }
 
 // TODO resources generation
+
+Command Map::Msz() const
+{
+    return Command(Command::Msz())
+        .SetArg("X", this->mSize.x)
+        .SetArg("Y", this->mSize.y);
+}

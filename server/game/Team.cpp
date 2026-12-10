@@ -2,7 +2,6 @@
 
 #include "../network/Client.hpp"
 #include "../network/Server.hpp"
-#include "../protocol/Command.hpp"
 #include "Egg.hpp"
 #include "Team.hpp"
 #include "Trantorian.hpp"
@@ -29,13 +28,8 @@ Team &Team::New(const std::string &aName, int aLimit)
 int Team::Tna(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vClient = *aCommand.getData<Client>();
-    for (const auto &[vName, _] : Team::mAll)
-    {
-        vClient.send(
-            Command(Command::Tna())
-                .SetArg("N", vName)
-        );
-    }
+    for (const auto &[_, vTeam] : Team::mAll)
+        vClient.send(vTeam->Tna());
     return 0;
 }
 
@@ -88,4 +82,10 @@ void Team::Unregister(Trantorian &aTrantorian)
     if (aTrantorian.IsFromEgg())
         this->mLimit--;
     return;
+}
+
+Command Team::Tna() const
+{
+    return Command(Command::Tna())
+        .SetArg("N", this->mName);
 }

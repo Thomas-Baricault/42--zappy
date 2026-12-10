@@ -6,18 +6,19 @@
 
 std::unordered_map<int, std::unique_ptr<Egg>> Egg::mAll = {};
 
-Egg &Egg::New(const std::string &aTeam, const tbaricault::math::Vector2<int> &aPos)
+Egg &Egg::New(const Trantorian &aTrantorian)
 {
-    auto vPtr = std::make_unique<Egg>(aTeam, aPos);
+    auto vPtr = std::make_unique<Egg>(aTrantorian);
     int vId = vPtr->mId;
     Egg::mAll[vId] = std::move(vPtr);
     return *Egg::mAll[vId];
 }
 
 
-Egg::Egg(std::string aTeam, tbaricault::math::Vector2<int> aPos)
-    : mTeam(std::move(aTeam))
-    , mPos(std::move(aPos))
+Egg::Egg(const Trantorian &aTrantorian)
+    : mFrom(aTrantorian.GetId())
+    , mTeam(aTrantorian.GetTeam().GetName())
+    , mPos(aTrantorian.GetPos())
 {
     while (Egg::mAll.contains(this->mId))
         this->mId++;
@@ -63,10 +64,12 @@ void Egg::Run(int aTime)
         {
             if (this->mHatched)
             {
+                Server::Instance().PushEvent(this->Edi());
                 this->Destroy();
             }
             else
             {
+                Server::Instance().PushEvent(this->Eht());
                 this->mHatched = true;
                 this->mRemaining = 1260;
             }
@@ -75,11 +78,29 @@ void Egg::Run(int aTime)
     return;
 }
 
-void Egg::Ebo()
+Command Egg::Ebo() const
 {
-    Server::Instance().PushEvent(
-        Command(Command::Ebo())
-            .SetArg("e", this->mId)
-    );
-    return;
+    return Command(Command::Ebo())
+        .SetArg("e", this->mId);
+}
+
+Command Egg::Edi() const
+{
+    return Command(Command::Edi())
+        .SetArg("e", this->mId);
+}
+
+Command Egg::Eht() const
+{
+    return Command(Command::Eht())
+        .SetArg("e", this->mId);
+}
+
+Command Egg::Enw() const
+{
+    return Command(Command::Enw())
+        .SetArg("e", this->mId)
+        .SetArg("n", this->mFrom)
+        .SetArg("X", this->mPos.x)
+        .SetArg("Y", this->mPos.y);
 }
