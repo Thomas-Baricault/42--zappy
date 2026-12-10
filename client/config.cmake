@@ -15,4 +15,5 @@ set(SRC
     Protocol/LineReader
     Protocol/ServerHandshake
     Protocol/ClientProtocol
+    Protocol/PlayerState
 )

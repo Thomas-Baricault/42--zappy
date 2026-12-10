@@ -89,7 +89,7 @@ int Trantorian::ConnectNbr(const tbaricault::cli::Context &, const tbaricault::c
         tbaricault::uniconvert::convert<
             int,
             std::string
-        >(vTrantorian.GetTeam().GetFree())
+        >(vTrantorian.GetTeam().GetFree()) + '\n'
     );
     return 0;
 }
@@ -206,7 +206,7 @@ int Trantorian::See(const tbaricault::cli::Context &, const tbaricault::cli::Com
                     vTrantorian.mDirection.Left().Vector() * j
                 )
             ];
-            if (vFirst)
+            if (!vFirst)
                 vResult += ", ";
             bool vFirst2 = true;
             for (const auto &[vItem, vCount] : vCell.GetItems().All())
