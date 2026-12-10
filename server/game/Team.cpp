@@ -1,6 +1,7 @@
 #include <stdexcept>
 
 #include "../network/Client.hpp"
+#include "../network/Server.hpp"
 #include "../protocol/Command.hpp"
 #include "Egg.hpp"
 #include "Team.hpp"
@@ -32,7 +33,7 @@ int Team::Tna(const tbaricault::cli::Context &, const tbaricault::cli::Command &
     {
         vClient.send(
             Command(Command::Tna())
-                .SetArg<std::string>("N", vName)
+                .SetArg("N", vName)
         );
     }
     return 0;
@@ -50,11 +51,11 @@ int Team::GetFree() const noexcept
 
 Trantorian &Team::GetTrantorian() const
 {
-    for (auto vId : this->mTrantorians)
+    for (auto vId : this->mEggs)
     {
-        Trantorian &vTrantorian = *Trantorian::mAll.at(vId);
-        if (vTrantorian.mClient == nullptr)
-            return vTrantorian;
+        Egg &vEgg = *Egg::mAll.at(vId);
+        if (vEgg.IsHatched())
+            return Trantorian::New(vEgg);
     }
     if (static_cast<int>(this->mTrantorians.size()) == this->mLimit)
         throw std::runtime_error("team is full");

@@ -2,6 +2,7 @@
 #include <tbaricault/uniconvert.hpp>
 
 #include "../network/Client.hpp"
+#include "../network/Server.hpp"
 #include "../protocol/Command.hpp"
 #include "../protocol/Response.hpp"
 #include "Egg.hpp"
@@ -20,11 +21,13 @@ Trantorian &Trantorian::New(const std::string &aTeam)
     return *Trantorian::mAll[vId];
 }
 
-Trantorian &Trantorian::New(const Egg &aEgg)
+Trantorian &Trantorian::New(Egg &aEgg)
 {
     auto vPtr = std::make_unique<Trantorian>(aEgg.GetTeam().GetName(), aEgg.GetPos(), true);
     int vId = vPtr->mId;
     Trantorian::mAll[vId] = std::move(vPtr);
+    aEgg.Ebo();
+    aEgg.Destroy();
     return *Trantorian::mAll[vId];
 }
 
@@ -33,6 +36,7 @@ int Trantorian::Advance(const tbaricault::cli::Context &, const tbaricault::cli:
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.Move(vTrantorian.mDirection);
+    vTrantorian.Ppo();
     vClient.send(Response::Ok());
     return 0;
 }
@@ -160,6 +164,7 @@ int Trantorian::Left(const tbaricault::cli::Context &, const tbaricault::cli::Co
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.mDirection = vTrantorian.mDirection.Left();
+    vTrantorian.Ppo();
     vClient.send(Response::Ok());
     return 0;
 }
@@ -169,6 +174,7 @@ int Trantorian::Right(const tbaricault::cli::Context &, const tbaricault::cli::C
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     vTrantorian.mDirection = vTrantorian.mDirection.Right();
+    vTrantorian.Ppo();
     vClient.send(Response::Ok());
     return 0;
 }
@@ -244,9 +250,9 @@ int Trantorian::Pin(const tbaricault::cli::Context &, const tbaricault::cli::Com
     for (int i = 0; i < 7; i++)
         vItems.push_back(vTrantorian.mInventory.Count(i));
     aCommand.getData<Client>()->send(Command(aCommand)
-        .SetArg<int>("X", vTrantorian.mPos.x)
-        .SetArg<int>("Y", vTrantorian.mPos.y)
-        .SetVarg<int>("q", vItems));
+        .SetArg("X", vTrantorian.mPos.x)
+        .SetArg("Y", vTrantorian.mPos.y)
+        .SetVarg("q", vItems));
     return 0;
 }
 
@@ -254,7 +260,7 @@ int Trantorian::Plv(const tbaricault::cli::Context &, const tbaricault::cli::Com
 {
     auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
     aCommand.getData<Client>()->send(Command(aCommand)
-        .SetArg<int>("L", vTrantorian.mLevel));
+        .SetArg("L", vTrantorian.mLevel));
     return 0;
 }
 
@@ -262,9 +268,9 @@ int Trantorian::Ppo(const tbaricault::cli::Context &, const tbaricault::cli::Com
 {
     auto &vTrantorian = *Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"));
     aCommand.getData<Client>()->send(Command(aCommand)
-        .SetArg<int>("X", vTrantorian.mPos.x)
-        .SetArg<int>("Y", vTrantorian.mPos.y)
-        .SetArg<Direction>("O", vTrantorian.mDirection));
+        .SetArg("X", vTrantorian.mPos.x)
+        .SetArg("Y", vTrantorian.mPos.y)
+        .SetArg("O", vTrantorian.mDirection));
     return 0;
 }
 
@@ -327,8 +333,9 @@ void Trantorian::Destroy()
 {
     if (this->mClient)
     {
+        this->mClient->mTrantorian = nullptr;
         this->mClient->send(Response::Dead());
-        this->mClient->close();
+        this->mClient->Destroy();
     }
     this->GetTeam().Unregister(*this);
     Map::Instance()[this->mPos].GetTrantorians().erase(this->mId);
@@ -357,8 +364,6 @@ void Trantorian::Run(int aTime)
         int vUsed = std::min(this->mLifeUnits, aTime);
         aTime -= vUsed;
         this->mLifeUnits -= vUsed;
-        if (this->mClient)
-            this->mClient->Run(vUsed);
         if (this->mLifeUnits == 0)
         {
             this->Destroy();
@@ -366,4 +371,28 @@ void Trantorian::Run(int aTime)
         }
     }
     return;
+}
+
+void Trantorian::Pnw()
+{
+    Server::Instance().PushEvent(
+        Command(Command::Pnw())
+            .SetArg("n", this->mId)
+            .SetArg("X", this->mPos.x)
+            .SetArg("Y", this->mPos.y)
+            .SetArg("O", this->mDirection)
+            .SetArg("L", this->mLevel)
+            .SetArg("N", this->mTeam)
+    );
+}
+
+void Trantorian::Ppo()
+{
+    Server::Instance().PushEvent(
+        Command(Command::Ppo())
+            .SetArg("n", this->mId)
+            .SetArg("X", this->mPos.x)
+            .SetArg("Y", this->mPos.y)
+            .SetArg("O", this->mDirection)
+    );
 }

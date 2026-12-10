@@ -14,35 +14,23 @@ Map &Map::Instance()
 
 int Map::Bct(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    const auto &vItems = Map::Instance()[
-        tbaricault::math::Vector2<int>(
-            aCommand.getArg<tbaricault::cli::Positional<int>>("X"),
-            aCommand.getArg<tbaricault::cli::Positional<int>>("Y")
-        )
-    ].GetItems();
-    std::vector<int> vContent;
-    for (int i = 0; i < 7; i++)
-        vContent.push_back(vItems.Count(i));
     aCommand.getData<Client>()->send(
-        Command(aCommand)
-            .SetVarg<int>("q", vContent)
+        Map::Instance()[
+            tbaricault::math::Vector2<int>(
+                aCommand.getArg<tbaricault::cli::Positional<int>>("X"),
+                aCommand.getArg<tbaricault::cli::Positional<int>>("Y")
+            )
+        ].Bct()
     );
     return 0;
 }
 
-int Map::Mct(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand)
+int Map::Mct(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
+    auto &vClient = *aCommand.getData<Client>();
     for (int y = 0; y < Map::Instance().GetSize().y; y++)
-    {
         for (int x = 0; x < Map::Instance().GetSize().x; x++)
-        {
-            auto vCommand = Command::Bct().GetCommand();
-            vCommand.setData(aCommand.getData());
-            vCommand.getArg<tbaricault::cli::Positional<int>>("X").setValue(x);
-            vCommand.getArg<tbaricault::cli::Positional<int>>("Y").setValue(y);
-            Map::Bct(aContext, vCommand);
-        }
-    }
+            vClient.send(Map::Instance()[{x, y}].Bct());
     return 0;
 }
 
@@ -50,8 +38,8 @@ int Map::Msz(const tbaricault::cli::Context &, const tbaricault::cli::Command &a
 {
     aCommand.getData<Client>()->send(
         Command(Command::Msz())
-            .SetArg<int>("X", Map::Instance().GetSize().x)
-            .SetArg<int>("Y", Map::Instance().GetSize().y)
+            .SetArg("X", Map::Instance().GetSize().x)
+            .SetArg("Y", Map::Instance().GetSize().y)
     );
     return 0;
 }

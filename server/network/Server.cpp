@@ -13,7 +13,6 @@ std::unique_ptr<Server> Server::mInstance = nullptr;
 void Server::_handleConnect(Client &aClient)
 {
     aClient.send(Response::Welcome());
-    aClient.mServer = this;
     return;
 }
 
@@ -44,7 +43,7 @@ int Server::Sgt(const tbaricault::cli::Context &, const tbaricault::cli::Command
 {
     aCommand.getData<Client>()->send(
         Command(Command::Sgt())
-            .SetArg<int>("T", Server::Instance().mTime)
+            .SetArg("T", Server::Instance().mTime)
     );
     return 0;
 }
@@ -57,7 +56,7 @@ int Server::Sst(const tbaricault::cli::Context &, const tbaricault::cli::Command
     Server::Instance().mTime = vTime;
     aCommand.getData<Client>()->send(
         Command(Command::Sgt())
-            .SetArg<int>("T", Server::Instance().mTime)
+            .SetArg("T", Server::Instance().mTime)
     );
     return 0;
 }
@@ -103,21 +102,10 @@ bool Server::Run()
             std::vector<Egg *> vEggs;
             for (const auto &[_, vEgg] : Egg::mAll)
                 vEggs.push_back(&*vEgg);
-            std::vector<Trantorian *> vTrantorians;
-            for (const auto &[_, vTrantorian] : Trantorian::mAll)
-                if (vTrantorian->mClient == nullptr)
-                    vTrantorians.push_back(&*vTrantorian);
             for (auto vEgg : vEggs)
                 vEgg->Run(vCount);
-            for (auto vTrantorian : vTrantorians)
-                vTrantorian->Run(vCount);
             for (auto &vClient : this->_clients)
-            {
-                if (vClient->mTrantorian)
-                    vClient->mTrantorian->Run(vCount);
-                else
-                    vClient->Run(vCount);
-            }
+                vClient->Run(vCount);
             while (!this->mEvents.empty())
             {
                 for (auto &vClient : this->_clients)

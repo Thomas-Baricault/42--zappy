@@ -30,7 +30,6 @@ class Client final
         };
 
         Type mType = Type::Unknown;
-        Server *mServer = nullptr;
         Trantorian *mTrantorian = nullptr;
 
         using tbaricault::sockets::tcp::Client::Client;

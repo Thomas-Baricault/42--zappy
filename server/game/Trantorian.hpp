@@ -33,7 +33,7 @@ class Trantorian final
         Client *mClient = nullptr;
 
         static Trantorian &New(const std::string &aTeam);
-        static Trantorian &New(const Egg &aEgg);
+        static Trantorian &New(Egg &aEgg);
 
         static int Advance(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Broadcast(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
@@ -78,4 +78,7 @@ class Trantorian final
         void Move(Direction aDirection);
 
         void Run(int aTime);
+
+        void Pnw();
+        void Ppo();
 };

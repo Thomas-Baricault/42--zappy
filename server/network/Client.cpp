@@ -2,11 +2,13 @@
 #include <tbaricault/math.hpp>
 #include <tbaricault/uniconvert.hpp>
 
+#include "../game/Direction.hpp"
 #include "../game/Map.hpp"
 #include "../game/Team.hpp"
 #include "../game/Trantorian.hpp"
 #include "../protocol/Response.hpp"
 #include "Client.hpp"
+#include "Server.hpp"
 
 
 tbaricault::cli::Command &Client::AiCli()
@@ -82,6 +84,7 @@ void Client::Parse(std::string &aMessage)
                         Trantorian &vTrantorian = Team::mAll.at(aMessage)->GetTrantorian();
                         this->mTrantorian = &vTrantorian;
                         vTrantorian.mClient = this;
+                        vTrantorian.Pnw();
                         this->send(
                             tbaricault::uniconvert::convert<
                                 int,
@@ -137,15 +140,24 @@ void Client::Run(int aTime)
 {
     try
     {
-        while (aTime && !this->mCommands.empty())
+        while (*this && aTime)
         {
-            auto &vCommand = this->mCommands.front();
-            aTime -= vCommand.Consume(aTime);
-            if (vCommand.IsReady())
+            int vUsed = aTime;
+            if (this->mTrantorian)
+                vUsed = std::min(vUsed, this->mTrantorian->GetLifeUnit());
+            if (!this->mCommands.empty())
             {
-                vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
-                this->mCommands.pop();
+                auto &vCommand = this->mCommands.front();
+                vUsed = vCommand.Consume(vUsed);
+                if (vCommand.IsReady())
+                {
+                    vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
+                    this->mCommands.pop();
+                }
             }
+            if (this->mTrantorian)
+                this->mTrantorian->Run(vUsed);
+            aTime -= vUsed;
         }
     }
     catch (const std::exception &e)

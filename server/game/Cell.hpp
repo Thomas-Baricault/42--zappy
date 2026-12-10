@@ -4,6 +4,7 @@
 #include <string>
 #include <tbaricault/math.hpp>
 
+#include "../protocol/Command.hpp"
 #include "Inventory.hpp"
 
 
@@ -34,4 +35,6 @@ class Cell final
         std::set<int> &GetTrantorians() noexcept;
 
         void Merge(Cell &aOther);
+
+        Command Bct() const;
 };

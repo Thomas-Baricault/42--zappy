@@ -14,6 +14,7 @@ class Egg
         int mId = 0;
         std::string mTeam;
         tbaricault::math::Vector2<int> mPos;
+        bool mHatched = false;
         int mRemaining = 600;
 
     public :
@@ -31,6 +32,8 @@ class Egg
         Egg &operator=(const Egg &) = delete;
         Egg &operator=(Egg &&) = delete;
 
+        bool IsHatched() const noexcept;
+
         int GetId() const noexcept;
         Team &GetTeam() const;
         const tbaricault::math::Vector2<int> &GetPos() const noexcept;
@@ -38,4 +41,6 @@ class Egg
         void Destroy();
 
         void Run(int aTime);
+
+        void Ebo();
 };

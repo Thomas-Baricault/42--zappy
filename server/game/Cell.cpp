@@ -39,3 +39,14 @@ void Cell::Merge(Cell &aOther)
     for (auto vId : vTrantorians)
         Trantorian::mAll.at(vId)->Move(this->mPos);
 }
+
+Command Cell::Bct() const
+{
+    std::vector<int> vContent;
+    for (int i = 0; i < 7; i++)
+        vContent.push_back(this->mItems.Count(i));
+    return Command(Command::Bct())
+        .SetArg("X", this->mPos.x)
+        .SetArg("Y", this->mPos.y)
+        .SetVarg("q", vContent);
+}

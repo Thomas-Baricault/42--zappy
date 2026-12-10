@@ -1,3 +1,4 @@
+#include "../network/Server.hpp"
 #include "Egg.hpp"
 #include "Team.hpp"
 #include "Trantorian.hpp"
@@ -23,6 +24,11 @@ Egg::Egg(std::string aTeam, tbaricault::math::Vector2<int> aPos)
     return;
 }
 
+
+bool Egg::IsHatched() const noexcept
+{
+    return this->mHatched;
+}
 
 int Egg::GetId() const noexcept
 {
@@ -55,9 +61,25 @@ void Egg::Run(int aTime)
         this->mRemaining -= vUsed;
         if (this->mRemaining == 0)
         {
-            Trantorian::New(*this);
-            break;
+            if (this->mHatched)
+            {
+                this->Destroy();
+            }
+            else
+            {
+                this->mHatched = true;
+                this->mRemaining = 1260;
+            }
         }
     }
+    return;
+}
+
+void Egg::Ebo()
+{
+    Server::Instance().PushEvent(
+        Command(Command::Ebo())
+            .SetArg("e", this->mId)
+    );
     return;
 }
