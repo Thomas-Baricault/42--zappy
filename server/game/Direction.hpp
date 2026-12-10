@@ -9,28 +9,31 @@ class Direction final
     public :
         enum class Value
         {
-            East,
-            North,
-            South,
-            West,
+            North = 1,
+            East = 2,
+            South = 3,
+            West = 4,
         };
 
         Value mValue;
 
         static Direction Random() noexcept;
 
-        Direction() = delete;
         Direction(const Direction &aOther) noexcept = default;
         Direction(Direction &&aOther) noexcept = default;
-        Direction(Value aValue) noexcept;
-        Direction(int aIndex);
+        Direction(Value aValue = Value::North) noexcept;
+        Direction(int aValue);
+        Direction(const std::string &aValue);
 
         ~Direction() noexcept = default;
 
         Direction &operator=(const Direction &aOther) noexcept = default;
         Direction &operator=(Direction &&aOther) noexcept = default;
 
+        bool operator==(const Direction &aOther) const noexcept;
+
         operator Value() const noexcept;
+        operator int() const noexcept;
         operator std::string() const;
         Direction Left() const noexcept;
         Direction Right() const noexcept;

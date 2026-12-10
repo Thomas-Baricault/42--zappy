@@ -1,4 +1,5 @@
 #include <stdexcept>
+#include <tbaricault/uniconvert.hpp>
 
 #include "Direction.hpp"
 #include "Random.hpp"
@@ -6,7 +7,10 @@
 
 Direction Direction::Random() noexcept
 {
-    return Direction(Random::Instance().RandInt(0, 3));
+    return Direction(Random::Instance().RandInt(
+        static_cast<int>(Value::North),
+        static_cast<int>(Value::West)
+    ));
 }
 
 
@@ -16,65 +20,49 @@ Direction::Direction(Value aValue) noexcept
     return;
 }
 
-Direction::Direction(int aIndex)
+Direction::Direction(int aValue)
 {
-    switch (aIndex)
-    {
-        case 0:
-        {
-            this->mValue = Value::East;
-            break;
-        }
-        case 1:
-        {
-            this->mValue = Value::North;
-            break;
-        }
-        case 2:
-        {
-            this->mValue = Value::South;
-            break;
-        }
-        case 3:
-        {
-            this->mValue = Value::West;
-            break;
-        }
-        default:
-            throw std::runtime_error("invalid direction index");
-    }
+    if (aValue < static_cast<int>(Value::North) || aValue > static_cast<int>(Value::West))
+        throw std::runtime_error("invalid direction value");
+    this->mValue = static_cast<Value>(aValue);
+    return;
 }
 
+Direction::Direction(const std::string &aValue)
+    : Direction(tbaricault::uniconvert::convert<std::string, int>(aValue))
+{
+    return;
+}
+
+
+bool Direction::operator==(const Direction &aOther) const noexcept
+{
+    return this->mValue == aOther.mValue;
+}
 
 Direction::operator Direction::Value() const noexcept
 {
     return this->mValue;
 }
 
+Direction::operator int() const noexcept
+{
+    return static_cast<int>(this->mValue);
+}
+
 Direction::operator std::string() const
 {
-    switch (this->mValue)
-    {
-        case Value::East:
-            return "east";
-        case Value::North:
-            return "north";
-        case Value::South:
-            return "south";
-        case Value::West:
-            return "west";
-    }
-    return "";
+    return tbaricault::uniconvert::convert<int, std::string>(*this);
 }
 
 Direction Direction::Left() const noexcept
 {
     switch (this->mValue)
     {
-        case Value::East:
-            return Value::North;
         case Value::North:
             return Value::West;
+        case Value::East:
+            return Value::North;
         case Value::South:
             return Value::East;
         case Value::West:
@@ -87,10 +75,10 @@ Direction Direction::Right() const noexcept
 {
     switch (this->mValue)
     {
-        case Value::East:
-            return Value::South;
         case Value::North:
             return Value::East;
+        case Value::East:
+            return Value::South;
         case Value::South:
             return Value::West;
         case Value::West:
@@ -103,10 +91,10 @@ Direction Direction::Opposite() const noexcept
 {
     switch (this->mValue)
     {
-        case Value::East:
-            return Value::West;
         case Value::North:
             return Value::South;
+        case Value::East:
+            return Value::West;
         case Value::South:
             return Value::North;
         case Value::West:
@@ -119,10 +107,10 @@ tbaricault::math::Vector2<int> Direction::Vector() const noexcept
 {
     switch (this->mValue)
     {
-        case Value::East:
-            return tbaricault::math::Vector2<int>::right();
         case Value::North:
             return tbaricault::math::Vector2<int>::down();
+        case Value::East:
+            return tbaricault::math::Vector2<int>::right();
         case Value::South:
             return tbaricault::math::Vector2<int>::up();
         case Value::West:

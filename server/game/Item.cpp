@@ -1,6 +1,27 @@
 #include <stdexcept>
+#include <tbaricault/uniconvert.hpp>
 
 #include "Item.hpp"
+
+
+Item Item::fromName(const std::string &aName)
+{
+    if (aName == "nourriture")
+        return Value::Food;
+    if (aName == "linemate")
+        return Value::Linemate;
+    if (aName == "deraumere")
+        return Value::Deraumere;
+    if (aName == "sibur")
+        return Value::Sibur;
+    if (aName == "mendiane")
+        return Value::Mendiane;
+    if (aName == "phiras")
+        return Value::Phiras;
+    if (aName == "thystame")
+        return Value::Thystame;
+    throw std::runtime_error("invalid item name");
+}
 
 
 Item::Item(Value aValue) noexcept
@@ -9,48 +30,57 @@ Item::Item(Value aValue) noexcept
     return;
 }
 
-Item::Item(const std::string &aName)
+Item::Item(int aValue)
 {
-    if (aName == "deraumere")
-        this->mValue = Value::Deraumere;
-    else if (aName == "nourriture")
-        this->mValue = Value::Food;
-    else if (aName == "linemate")
-        this->mValue = Value::Linemate;
-    else if (aName == "mendiane")
-        this->mValue = Value::Mendiane;
-    else if (aName == "phiras")
-        this->mValue = Value::Phiras;
-    else if (aName == "sibur")
-        this->mValue = Value::Sibur;
-    else if (aName == "thystame")
-        this->mValue = Value::Thystame;
-    else
-        throw std::runtime_error("invalid item name");
+    if (aValue < static_cast<int>(Value::Food) || aValue > static_cast<int>(Value::Thystame))
+        throw std::runtime_error("invalid item value");
+    this->mValue = static_cast<Value>(aValue);
+    return;
 }
 
+Item::Item(const std::string &aValue)
+    : Item(tbaricault::uniconvert::convert<std::string, int>(aValue))
+{
+    return;
+}
+
+
+bool Item::operator==(const Item &aOther) const noexcept
+{
+    return this->mValue == aOther.mValue;
+}
 
 Item::operator Item::Value() const noexcept
 {
     return this->mValue;
 }
 
+Item::operator int() const noexcept
+{
+    return static_cast<int>(this->mValue);
+}
+
 Item::operator std::string() const
+{
+    return tbaricault::uniconvert::convert<int, std::string>(*this);
+}
+
+std::string Item::toName() const
 {
     switch (this->mValue)
     {
-        case Value::Deraumere:
-            return "deraumere";
         case Value::Food:
             return "nourriture";
         case Value::Linemate:
             return "linemate";
+        case Value::Deraumere:
+            return "deraumere";
+        case Value::Sibur:
+            return "sibur";
         case Value::Mendiane:
             return "mendiane";
         case Value::Phiras:
             return "phiras";
-        case Value::Sibur:
-            return "sibur";
         case Value::Thystame:
             return "thystame";
     }

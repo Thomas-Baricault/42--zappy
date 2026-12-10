@@ -2,6 +2,7 @@
 
 #include <string>
 #include <tbaricault/cli.hpp>
+#include <vector>
 #include <unordered_map>
 
 #include "Message.hpp"
@@ -15,20 +16,47 @@ class Command final
         int mDelay;
 
     public :
-        static const std::unordered_map<std::string, Command> &All();
+        static const std::unordered_map<std::string, const Command *> &All();
 
-        static Command Advance();
-        static Command Broadcast();
-        static Command ConnectNbr();
-        static Command Drop();
-        static Command Fork();
-        static Command Incantation();
-        static Command Inventory();
-        static Command Kick();
-        static Command Left();
-        static Command Right();
-        static Command See();
-        static Command Take();
+        static const Command &Advance();
+        static const Command &Broadcast();
+        static const Command &ConnectNbr();
+        static const Command &Drop();
+        static const Command &Fork();
+        static const Command &Incantation();
+        static const Command &Inventory();
+        static const Command &Kick();
+        static const Command &Left();
+        static const Command &Right();
+        static const Command &See();
+        static const Command &Take();
+
+        static const Command &Bct();
+        static const Command &Ebo();
+        static const Command &Edi();
+        static const Command &Eht();
+        static const Command &Enw();
+        static const Command &Mct();
+        static const Command &Msz();
+        static const Command &Pbc();
+        static const Command &Pdi();
+        static const Command &Pdr();
+        static const Command &Pex();
+        static const Command &Pfk();
+        static const Command &Pgt();
+        static const Command &Pic();
+        static const Command &Pie();
+        static const Command &Pin();
+        static const Command &Plv();
+        static const Command &Pnw();
+        static const Command &Ppo();
+        static const Command &Sbp();
+        static const Command &Seg();
+        static const Command &Sgt();
+        static const Command &Smg();
+        static const Command &Sst();
+        static const Command &Suc();
+        static const Command &Tna();
 
         Command() = delete;
         Command(const Command &aOther) = default;
@@ -46,5 +74,18 @@ class Command final
 
         const tbaricault::cli::Command &GetCommand() const noexcept;
 
+        template<typename T>
+        const T &GetArg(const std::string &aName) const noexcept;
+        template<typename T>
+        const std::vector<T> &GetVarg(const std::string &aName) const noexcept;
+
+        template<typename T>
+        Command &SetArg(const std::string &aName, const T &aValue);
+        template<typename T>
+        Command &SetVarg(const std::string &aName, const std::vector<T> &aValue);
+
         int Consume(int aTime) noexcept;
 };
+
+
+#include "Command.tpp"

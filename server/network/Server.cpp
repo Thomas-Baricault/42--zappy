@@ -1,6 +1,58 @@
 #include <chrono>
+#include <vector>
 
+#include "../game/Egg.hpp"
+#include "../game/Trantorian.hpp"
+#include "../protocol/Response.hpp"
 #include "Server.hpp"
+
+
+std::unique_ptr<Server> Server::mInstance = nullptr;
+
+void Server::_handleConnect(Client &aClient)
+{
+    aClient.send(Response::Welcome());
+    return;
+}
+
+void Server::_handleDisconnect(Client &aClient)
+{
+    tbaricault::sockets::tcp::Server<Client>::_handleDisconnect(aClient);
+    return;
+}
+
+void Server::_handleMessage(Client &aClient, std::string &aMessage)
+{
+    aClient.Parse(aMessage);
+    return;
+}
+
+Server &Server::New(int aTime)
+{
+    Server::mInstance = std::make_unique<Server>(aTime);
+    return Server::Instance();
+}
+
+Server &Server::Instance()
+{
+    return *Server::mInstance;
+}
+
+int Server::Sgt(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    aCommand.getData<Client>()->send(Server::Instance().Sgt());
+    return 0;
+}
+
+int Server::Sst(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    int vTime = aCommand.getArg<tbaricault::cli::Positional<int>>("T");
+    if (vTime < 1)
+        throw std::runtime_error("'T' has to be greater than 0");
+    Server::Instance().mTime = vTime;
+    aCommand.getData<Client>()->send(Server::Instance().Sgt());
+    return 0;
+}
 
 
 Server::Server(int aTime)
@@ -12,6 +64,12 @@ Server::Server(int aTime)
     return;
 }
 
+
+void Server::PushEvent(const std::string &aEvent)
+{
+    this->mEvents.push(aEvent);
+    return;
+}
 
 bool Server::Run()
 {
@@ -34,35 +92,28 @@ bool Server::Run()
         else
         {
             vTime += vResolution * vCount;
+            std::vector<Egg *> vEggs;
+            for (const auto &[_, vEgg] : Egg::mAll)
+                vEggs.push_back(&*vEgg);
+            for (auto vEgg : vEggs)
+                vEgg->Run(vCount);
             for (auto &vClient : this->_clients)
-                (*vClient).Run(vCount);
-            // while (!this->mEvents.empty())
-            // {
-            //     for (auto &vClient : this->_clients)
-            //         if ((*vClient).mType == Client::Type::Graphic)
-            //             (*vClient).send(this->mEvents.front());
-            //     this->mEvents.pop();
-            // }
+                vClient->Run(vCount);
+            while (!this->mEvents.empty())
+            {
+                for (auto &vClient : this->_clients)
+                    if (vClient->mType == Client::Type::Graphic)
+                        vClient->send(this->mEvents.front());
+                this->mEvents.pop();
+            }
             vWait = 0;
         }
     }
     return false;
 }
 
-void Server::_handleConnect(Client &aClient)
+Command Server::Sgt() const
 {
-    aClient.send("BIENVENUE\n");
-    return;
-}
-
-void Server::_handleDisconnect(Client &aClient)
-{
-    tbaricault::sockets::tcp::Server<Client>::_handleDisconnect(aClient);
-    return;
-}
-
-void Server::_handleMessage(Client &aClient, std::string &aMessage)
-{
-    aClient.Parse(aMessage);
-    return;
+    return Command(Command::Sgt())
+        .SetArg("T", this->mTime);
 }

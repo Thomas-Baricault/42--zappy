@@ -1,6 +1,10 @@
 #include <stdexcept>
 
+#include "../network/Client.hpp"
+#include "../network/Server.hpp"
+#include "Egg.hpp"
 #include "Team.hpp"
+#include "Trantorian.hpp"
 
 
 Team::Team(std::string aName, int aLimit) noexcept
@@ -11,15 +15,27 @@ Team::Team(std::string aName, int aLimit) noexcept
 }
 
 
-std::unordered_map<std::string, std::shared_ptr<Team>> Team::mAll = {};
+std::unordered_map<std::string, std::unique_ptr<Team>> Team::mAll = {};
 
-std::shared_ptr<Team> Team::New(const std::string &aName, int aLimit)
+Team &Team::New(const std::string &aName, int aLimit)
 {
     if (Team::mAll.contains(aName))
         throw std::runtime_error("duplicated team name '" + aName + "'");
-    auto vPtr = std::make_shared<Team>(aName, aLimit);
-    Team::mAll[aName] = vPtr;
-    return vPtr;
+    Team::mAll[aName] = std::make_unique<Team>(aName, aLimit);
+    return *Team::mAll.at(aName);
+}
+
+int Team::Tna(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vClient = *aCommand.getData<Client>();
+    for (const auto &[_, vTeam] : Team::mAll)
+        vClient.send(vTeam->Tna());
+    return 0;
+}
+
+const std::string &Team::GetName() const noexcept
+{
+    return this->mName;
 }
 
 int Team::GetFree() const noexcept
@@ -27,17 +43,49 @@ int Team::GetFree() const noexcept
     return mLimit - static_cast<int>(this->mTrantorians.size());
 }
 
-std::shared_ptr<Trantorian> Team::Register()
+Trantorian &Team::GetTrantorian() const
 {
+    for (auto vId : this->mEggs)
+    {
+        Egg &vEgg = *Egg::mAll.at(vId);
+        if (vEgg.IsHatched())
+            return Trantorian::New(vEgg);
+    }
     if (static_cast<int>(this->mTrantorians.size()) == this->mLimit)
         throw std::runtime_error("team is full");
-    std::shared_ptr<Trantorian> vTrantorian = Trantorian::New(this->mName);
-    this->mTrantorians.insert(vTrantorian->GetId());
-    return vTrantorian;
+    return Trantorian::New(this->mName);
 }
 
-void Team::Unregister(int aId)
+void Team::Register(Egg &aEgg)
 {
-    this->mTrantorians.erase(aId);
+    this->mEggs.insert(aEgg.GetId());
     return;
+}
+
+void Team::Register(Trantorian &aTrantorian)
+{
+    if (aTrantorian.IsFromEgg())
+        this->mLimit++;
+    this->mTrantorians.insert(aTrantorian.GetId());
+    return;
+}
+
+void Team::Unregister(Egg &aEgg)
+{
+    this->mEggs.erase(aEgg.GetId());
+    return;
+}
+
+void Team::Unregister(Trantorian &aTrantorian)
+{
+    this->mTrantorians.erase(aTrantorian.GetId());
+    if (aTrantorian.IsFromEgg())
+        this->mLimit--;
+    return;
+}
+
+Command Team::Tna() const
+{
+    return Command(Command::Tna())
+        .SetArg("N", this->mName);
 }

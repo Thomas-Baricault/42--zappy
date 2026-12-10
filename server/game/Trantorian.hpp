@@ -2,57 +2,88 @@
 
 #include <memory>
 #include <string>
+#include <tbaricault/cli.hpp>
 #include <tbaricault/math.hpp>
 #include <unordered_map>
 
+#include "../protocol/Command.hpp"
 #include "Direction.hpp"
 #include "Inventory.hpp"
-// #include "View.hpp"
+
+
+class Client;
+class Egg;
+class Team;
 
 
 class Trantorian final
 {
     private :
+        int mId = 0;
         std::string mTeam;
-        int mId;
         int mLifeUnits = 1260;
         int mLevel = 1;
         tbaricault::math::Vector2<int> mPos;
         Direction mDirection;
         Inventory mInventory;
+        bool mFromEgg;
 
     public:
-        static std::unordered_map<int, std::shared_ptr<Trantorian>> mAll;
+        static std::unordered_map<int, std::unique_ptr<Trantorian>> mAll;
 
-        static std::shared_ptr<Trantorian> New(const std::string &aTeam);
+        Client *mClient = nullptr;
+
+        static Trantorian &New(const std::string &aTeam);
+        static Trantorian &New(Egg &aEgg);
+
+        static int Advance(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Broadcast(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int ConnectNbr(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Drop(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Fork(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Incantation(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Inventory(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Kick(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Left(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Right(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int See(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Take(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+
+        static int Pin(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Plv(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Ppo(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
         Trantorian() = delete;
         Trantorian(const Trantorian &) = delete;
         Trantorian(Trantorian &&aOther) noexcept = default;
-        Trantorian(std::string aTeam) noexcept;
+        Trantorian(std::string aTeam, tbaricault::math::Vector2<int> aPos, bool aFromEgg = false);
 
         ~Trantorian() noexcept = default;
 
         Trantorian &operator=(const Trantorian &) = delete;
         Trantorian &operator=(Trantorian &&) = delete;
 
-        const std::string &GetTeam() const noexcept;
+        bool IsFromEgg() const noexcept;
+
         int GetId() const noexcept;
+        Team &GetTeam() const;
         int GetLifeUnit() const noexcept;
         int GetLevel() const noexcept;
-        tbaricault::math::Vector2<int> GetPos() const noexcept;
+        const tbaricault::math::Vector2<int> &GetPos() const noexcept;
         Direction GetDirection() const noexcept;
-        const Inventory &GetInventory() const noexcept;
-        // View GetView() const;
+        const ::Inventory &GetInventory() const noexcept;
 
-        bool Run(int aValue) noexcept;
+        void Destroy();
 
-        // void Left() noexcept;
-        // void Right() noexcept;
-        // void Advance() noexcept;
-        // bool Take(const std::string &aItem);
-        // bool Drop(const std::string &aItem);
-        // void Kick();
-        // void Move(Direction aDirection, bool aNotify = false);
-        // void Broadcast(const std::string &aMessage);
+        void Move(const tbaricault::math::Vector2<int> &aPos);
+        void Move(Direction aDirection);
+
+        void Run(int aTime);
+
+        Command Pdi() const;
+        Command Pex() const;
+        Command Pin() const;
+        Command Plv() const;
+        Command Pnw() const;
+        Command Ppo() const;
 };

@@ -3,9 +3,14 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <tbaricault/cli.hpp>
 #include <unordered_map>
 
-#include "Trantorian.hpp"
+#include "../protocol/Command.hpp"
+
+
+class Egg;
+class Trantorian;
 
 
 class Team final
@@ -13,12 +18,15 @@ class Team final
     private :
         std::string mName;
         int mLimit;
+        std::set<int> mEggs;
         std::set<int> mTrantorians;
 
     public :
-        static std::unordered_map<std::string, std::shared_ptr<Team>> mAll;
+        static std::unordered_map<std::string, std::unique_ptr<Team>> mAll;
 
-        static std::shared_ptr<Team> New(const std::string &aName, int aLimit);
+        static Team &New(const std::string &aName, int aLimit);
+
+        static int Tna(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
         Team() = delete;
         Team(const Team &) = delete;
@@ -30,8 +38,15 @@ class Team final
         Team &operator=(const Team &) = delete;
         Team &operator=(Team &&) = delete;
 
+        const std::string &GetName() const noexcept;
         int GetFree() const noexcept;
 
-        std::shared_ptr<Trantorian> Register();
-        void Unregister(int aId);
+        Trantorian &GetTrantorian() const;
+
+        void Register(Egg &aEgg);
+        void Register(Trantorian &aTrantorian);
+        void Unregister(Egg &aEgg);
+        void Unregister(Trantorian &aTrantorian);
+
+        Command Tna() const;
 };

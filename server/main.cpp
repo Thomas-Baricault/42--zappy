@@ -10,6 +10,7 @@
 #include "network/Server.hpp"
 
 
+// TODO handle Ctrl+C
 int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand)
 {
     auto &vOut = aContext.getOut();
@@ -26,7 +27,7 @@ int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
     Map::Instance().Resize({vWidth, vHeight});
     if (tbaricault::sockets::Runtime _{})
     {
-        Server vServer(vTime);
+        Server &vServer = Server::New(vTime);
         if (!vServer.bind({"0.0.0.0", static_cast<uint16_t>(vPort)}))
             throw std::runtime_error("failed to bind");
         vOut << "Server binded at 0.0.0.0:" << vPort << std::endl;

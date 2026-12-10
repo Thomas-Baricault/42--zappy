@@ -1,48 +1,21 @@
 #include "Inventory.hpp"
 
 
-Inventory::operator std::string() const
+const std::unordered_map<Item, int> &Inventory::All() const noexcept
 {
-    std::string vResult = "{";
-    bool vFirst = true;
-    for (const auto &[vItem, vCount] : this->mData)
-    {
-        if (!vFirst)
-            vResult += ", ";
-        vResult += static_cast<std::string>(vItem) + ' ' + std::to_string(vCount);
-        vFirst = false;
-    }
-    return vResult + '}';
+    return this->mData;
 }
 
-Inventory::iterator Inventory::begin() noexcept
+std::unordered_map<Item, int> &Inventory::All() noexcept
 {
-    return this->mData.begin();
+    return this->mData;
 }
 
-Inventory::iterator Inventory::end() noexcept
+int Inventory::Count(Item aItem) const noexcept
 {
-    return this->mData.end();
-}
-
-Inventory::const_iterator Inventory::begin() const noexcept
-{
-    return this->mData.begin();
-}
-
-Inventory::const_iterator Inventory::end() const noexcept
-{
-    return this->mData.end();
-}
-
-Inventory::const_iterator Inventory::cbegin() const noexcept
-{
-    return this->mData.begin();
-}
-
-Inventory::const_iterator Inventory::cend() const noexcept
-{
-    return this->mData.end();
+    return this->mData.contains(aItem)
+        ? this->mData.at(aItem)
+        : 0;
 }
 
 void Inventory::Add(Item aItem)

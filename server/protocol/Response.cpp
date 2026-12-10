@@ -1,5 +1,12 @@
+#include <tbaricault/uniconvert.hpp>
+
 #include "Response.hpp"
 
+
+Response Response::Welcome()
+{
+    return Response("BIENVENUE");
+}
 
 Response Response::Ok()
 {
@@ -9,6 +16,29 @@ Response Response::Ok()
 Response Response::Ko()
 {
     return Response("ko");
+}
+
+Response Response::Dead()
+{
+    return Response("mort");
+}
+
+Response Response::Move(Direction aFrom)
+{
+    return Response(
+        "deplacement " +
+        static_cast<std::string>(aFrom)
+    );
+}
+
+Response Response::Message(int aFrom, const std::string &aMessage)
+{
+    return Response(
+        "message " +
+        tbaricault::uniconvert::convert<int, std::string>(aFrom) +
+        ',' +
+        aMessage
+    );
 }
 
 
@@ -21,5 +51,5 @@ Response::Response(std::string aData) noexcept
 
 Response::operator std::string() const
 {
-    return this->mData;
+    return this->mData + '\n';
 }
