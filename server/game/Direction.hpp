@@ -17,6 +17,8 @@ class Direction final
 
         Value mValue;
 
+        static int Min() noexcept;
+        static int Max() noexcept;
         static Direction Random() noexcept;
 
         Direction(const Direction &aOther) noexcept = default;

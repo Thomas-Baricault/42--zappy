@@ -416,7 +416,7 @@ Command Trantorian::Pex() const
 Command Trantorian::Pin() const
 {
     std::vector<int> vItems;
-    for (int i = 0; i < 7; i++)
+    for (int i = Item::Min(); i <= Item::Max(); i++)
         vItems.push_back(this->mInventory.Count(i));
     return Command(Command::Pin())
         .SetArg("n", this->mId)

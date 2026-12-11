@@ -1,5 +1,5 @@
 from socket import AF_INET, SOCK_STREAM, socket, timeout
-from sys import stderr
+from sys import argv, stderr
 
 
 client = socket(AF_INET, SOCK_STREAM)
@@ -7,7 +7,10 @@ buffer = ""
 
 try:
     run = True
-    client.connect(("127.0.0.1", 7373))
+    client.connect((
+        "127.0.0.1",
+        7373 if len(argv) == 1 else int(argv[1])
+    ))
     while run:
         client.settimeout(0.5)
         while run:
