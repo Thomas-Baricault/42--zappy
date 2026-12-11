@@ -118,6 +118,16 @@ int Trantorian::Drop(const tbaricault::cli::Context &, const tbaricault::cli::Co
 int Trantorian::Fork(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vClient = *aCommand.getData<Client>();
+    Server::Instance().PushEvent(Command(Command::Pfk())
+        .SetArg("n", vClient.mTrantorian->mId));
+    auto vCommand = Command::ForkEnd().GetCommand();
+    vClient.PushCommand(vCommand.setData<Client>(&vClient));
+    return 0;
+}
+
+int Trantorian::ForkEnd(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     Server::Instance().PushEvent(Egg::New(vTrantorian).Enw());
     vClient.send(Response::Ok());
@@ -125,6 +135,20 @@ int Trantorian::Fork(const tbaricault::cli::Context &, const tbaricault::cli::Co
 }
 
 int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
+    Server::Instance().PushEvent(Command(Command::Pic())
+        .SetArg("X", vTrantorian.mPos.x)
+        .SetArg("Y", vTrantorian.mPos.y)
+        .SetArg("L", vTrantorian.mLevel)
+        .SetVarg("n", std::vector<int>(vTrantorian.mId)));
+    auto vCommand = Command::IncantationEnd().GetCommand();
+    vClient.PushCommand(vCommand.setData<Client>(&vClient));
+    return 0;
+}
+
+int Trantorian::IncantationEnd(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     // TODO
     auto &vClient = *aCommand.getData<Client>();

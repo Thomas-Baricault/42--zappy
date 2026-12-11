@@ -41,7 +41,9 @@ class Trantorian final
         static int ConnectNbr(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Drop(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Fork(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int ForkEnd(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Incantation(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int IncantationEnd(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Inventory(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Kick(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Left(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
