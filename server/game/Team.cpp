@@ -27,12 +27,31 @@ Team &Team::New(const std::string &aName, int aLimit)
     return *Team::mAll.at(aName);
 }
 
+void Team::CheckWin()
+{
+    for (const auto &[_, vTeam] : Team::mAll)
+    {
+        if (vTeam->HasWin())
+        {
+            Server::Instance().PushEvent(Command(Command::Seg())
+                .SetArg("N", vTeam->mName));
+            Server::Interrupt();
+            break;
+        }
+    }
+}
+
 int Team::Tna(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vClient = *aCommand.getData<Client>();
     for (const auto &[_, vTeam] : Team::mAll)
         vClient.send(vTeam->Tna());
     return 0;
+}
+
+bool Team::HasWin() const noexcept
+{
+    return this->mVictoryPoints >= 6;
 }
 
 const std::string &Team::GetName() const noexcept
@@ -83,6 +102,12 @@ void Team::Unregister(Trantorian &aTrantorian)
     this->mTrantorians.erase(aTrantorian.GetId());
     if (aTrantorian.IsFromEgg())
         this->mLimit--;
+    return;
+}
+
+void Team::ReachMaxLevel() noexcept
+{
+    this->mVictoryPoints++;
     return;
 }
 

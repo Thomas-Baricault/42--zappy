@@ -106,7 +106,8 @@ bool Server::Run()
             for (auto vEgg : vEggs)
                 vEgg->Run(vCount);
             for (auto &vClient : this->_clients)
-                vClient->Run(vCount);
+                if (Server::mRunning)
+                    vClient->Run(vCount);
             while (!this->mEvents.empty())
             {
                 for (auto &vClient : this->_clients)

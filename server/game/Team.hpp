@@ -12,7 +12,7 @@
 class Egg;
 class Trantorian;
 
-// TODO HasWin() + victory handle
+
 class Team final
 {
     private :
@@ -20,11 +20,13 @@ class Team final
         int mLimit;
         std::set<int> mEggs;
         std::set<int> mTrantorians;
+        int mVictoryPoints = 0;
 
     public :
         static std::unordered_map<std::string, std::unique_ptr<Team>> mAll;
 
         static Team &New(const std::string &aName, int aLimit);
+        static void CheckWin();
 
         static int Tna(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
@@ -38,6 +40,8 @@ class Team final
         Team &operator=(const Team &) = delete;
         Team &operator=(Team &&) = delete;
 
+        bool HasWin() const noexcept;
+
         const std::string &GetName() const noexcept;
         int GetFree() const noexcept;
 
@@ -47,6 +51,8 @@ class Team final
         void Register(Trantorian &aTrantorian);
         void Unregister(Egg &aEgg);
         void Unregister(Trantorian &aTrantorian);
+
+        void ReachMaxLevel() noexcept;
 
         Command Tna() const;
 };

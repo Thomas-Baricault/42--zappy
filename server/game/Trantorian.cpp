@@ -174,6 +174,7 @@ int Trantorian::IncantationEnd(const tbaricault::cli::Context &, const tbaricaul
                 .SetArg("Y", vTrantorian.mPos.y)
                 .SetArg("R", 1));
             vIncantation.Apply();
+            Team::CheckWin();
             return 0;
         }
     }
@@ -416,6 +417,8 @@ void Trantorian::Move(Direction aDirection)
 void Trantorian::Elevate()
 {
     this->mLevel++;
+    if (this->mLevel == 8)
+        this->GetTeam().ReachMaxLevel();
     Server::Instance().PushEvent(this->Plv());
     this->mClient->send(Response::Level(this->mLevel));
     return;
