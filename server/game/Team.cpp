@@ -7,10 +7,12 @@
 #include "Trantorian.hpp"
 
 
-Team::Team(std::string aName, int aLimit) noexcept
+Team::Team(std::string aName, int aLimit)
     : mName(std::move(aName))
     , mLimit(aLimit)
 {
+    if (aName == "GRAPHIC")
+        throw std::runtime_error("team cannot be named 'GRAPHIC'");
     return;
 }
 

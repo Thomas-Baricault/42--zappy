@@ -31,7 +31,7 @@ class Team final
         Team() = delete;
         Team(const Team &) = delete;
         Team(Team &&aOther) noexcept = default;
-        Team(std::string aName, int aLimit) noexcept;
+        Team(std::string aName, int aLimit);
 
         ~Team() noexcept = default;
 

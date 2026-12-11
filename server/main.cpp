@@ -25,6 +25,7 @@ int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
     for (const auto &vTeam : vTeams)
         Team::New(vTeam, vClients);
     Map::Instance().Resize({vWidth, vHeight});
+    Map::Instance().Generate();
     if (tbaricault::sockets::Runtime _{})
     {
         Server &vServer = Server::New(vTime);

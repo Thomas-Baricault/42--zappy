@@ -145,6 +145,7 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
         .SetVarg("n", std::vector<int>(vTrantorian.mId)));
     auto vCommand = Command::IncantationEnd().GetCommand();
     vClient.PushCommand(vCommand.setData<Client>(&vClient));
+    vClient.send(Response::Incantation());
     return 0;
 }
 
@@ -152,8 +153,8 @@ int Trantorian::IncantationEnd(const tbaricault::cli::Context &, const tbaricaul
 {
     // TODO
     auto &vClient = *aCommand.getData<Client>();
-    // auto &vTrantorian = *vClient.mTrantorian;
-    vClient.send(Response::Ok());
+    auto &vTrantorian = *vClient.mTrantorian;
+    vClient.send(Response::Level(vTrantorian.mLevel));
     return 0;
 }
 
@@ -416,7 +417,7 @@ Command Trantorian::Pex() const
 Command Trantorian::Pin() const
 {
     std::vector<int> vItems;
-    for (int i = 0; i < 7; i++)
+    for (int i = Item::Min(); i <= Item::Max(); i++)
         vItems.push_back(this->mInventory.Count(i));
     return Command(Command::Pin())
         .SetArg("n", this->mId)

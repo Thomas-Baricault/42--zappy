@@ -5,11 +5,21 @@
 #include "Random.hpp"
 
 
+int Direction::Min() noexcept
+{
+    return static_cast<int>(Value::North);
+}
+
+int Direction::Max() noexcept
+{
+    return static_cast<int>(Value::West);
+}
+
 Direction Direction::Random() noexcept
 {
     return Direction(Random::Instance().RandInt(
-        static_cast<int>(Value::North),
-        static_cast<int>(Value::West)
+        Direction::Min(),
+        Direction::Max()
     ));
 }
 

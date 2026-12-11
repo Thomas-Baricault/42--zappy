@@ -19,6 +19,8 @@ class Item final
 
         Value mValue;
 
+        static int Min() noexcept;
+        static int Max() noexcept;
         static Item fromName(const std::string &aName);
 
         Item(const Item &aOther) noexcept = default;
