@@ -5,9 +5,13 @@ set(ULTRALIGHT_INC "${ULTRALIGHT_DIR}/include")
 set(ULTRALIGHT_BIN "${ULTRALIGHT_DIR}/bin")
 
 set(PACKAGES
+    tbaricault_cli
+    tbaricault_sockets
 )
 
 set(TARGETS
+    tbaricault::cli
+    tbaricault::sockets
     "${ULTRALIGHT_BIN}/libUltralightCore.so"
     "${ULTRALIGHT_BIN}/libUltralight.so"
     "${ULTRALIGHT_BIN}/libWebCore.so"
@@ -17,5 +21,6 @@ set(TARGETS
 
 set(SRC
     main
+    Network/TcpConnection
 	Window/ZappyWindow
 )

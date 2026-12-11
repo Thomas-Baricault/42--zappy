@@ -2,135 +2,157 @@ import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {SVGRenderer} from 'three/examples/jsm/renderers/SVGRenderer.js';
+import type {Broadcast, Egg, Player, Tile} from '../game';
 
 interface TrantorSceneProps {
 	mapWidth: number;
 	mapHeight: number;
-	onSelectTile: (coords: { x: number; y: number } | null) => void;
+	tiles: Record<string, Tile>;
+	players: Record<number, Player>;
+	eggs: Record<number, Egg>;
+	broadcasts: Broadcast[];
+	teams: string[];
+	onSelectTile: (coords: {x: number; y: number} | null) => void;
 }
 
-export function TrantorScene({ mapWidth, mapHeight, onSelectTile }: TrantorSceneProps) {
+interface SceneWorld {
+	scene: THREE.Scene;
+	camera: THREE.PerspectiveCamera;
+	renderer: SVGRenderer;
+	controls: OrbitControls;
+	actors: THREE.Group;
+	tileMeshes: THREE.Mesh[];
+	offsetX: number;
+	offsetZ: number;
+}
+
+const resourceColors = [0x6ee7b7, 0x67e8f9, 0xc084fc, 0xfbbf24, 0xf472b6, 0x60a5fa, 0xf87171];
+
+function disposeGroup(group: THREE.Group) {
+	group.traverse((object) => {
+		if (!(object instanceof THREE.Mesh))
+			return;
+		object.geometry.dispose();
+		const materials = Array.isArray(object.material) ? object.material : [object.material];
+		materials.forEach((material) => material.dispose());
+	});
+	group.clear();
+}
+
+export function TrantorScene({
+	mapWidth,
+	mapHeight,
+	tiles,
+	players,
+	eggs,
+	broadcasts,
+	teams,
+	onSelectTile,
+}: TrantorSceneProps) {
 	const containerRef = useRef<HTMLDivElement | null>(null);
+	const worldRef = useRef<SceneWorld | null>(null);
 
 	useEffect(() => {
 		const container = containerRef.current;
 		if (!container)
 			return;
 
-		// 1. Scène et Caméra
 		const scene = new THREE.Scene();
 		scene.background = new THREE.Color(0x090d16);
+		const camera = new THREE.PerspectiveCamera(
+			48,
+			container.clientWidth / Math.max(container.clientHeight, 1),
+			0.1,
+			500,
+		);
+		camera.position.set(mapWidth * 0.75, Math.max(mapWidth, mapHeight) * 1.15, mapHeight * 1.15);
 
-		const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 200);
-		camera.position.set(mapWidth * 0.8, Math.max(mapWidth, mapHeight) * 1.1, mapHeight * 1.1);
-
-		// 2. Renderer CPU (SVG) — Zéro WebGL requis
 		const renderer = new SVGRenderer();
 		renderer.setSize(container.clientWidth, container.clientHeight);
 		renderer.setQuality('high');
 		renderer.domElement.style.display = 'block';
+		renderer.domElement.style.width = '100%';
+		renderer.domElement.style.height = '100%';
+		renderer.domElement.style.touchAction = 'none';
 		container.appendChild(renderer.domElement);
 
-		// 3. Contrôles de caméra
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enableDamping = true;
 		controls.dampingFactor = 0.08;
-		controls.maxPolarAngle = Math.PI / 2.1;
+		controls.maxPolarAngle = Math.PI / 2.05;
+		controls.target.set(0, 0, 0);
 
-		// 4. Lumières (MeshLambertMaterial réagit aux lumières dans SVGRenderer)
-		const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-		scene.add(ambientLight);
+		scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+		const sunlight = new THREE.DirectionalLight(0x99ddff, 1.1);
+		sunlight.position.set(12, 24, 12);
+		scene.add(sunlight);
 
-		const dirLight = new THREE.DirectionalLight(0x7dd3fc, 1.2);
-		dirLight.position.set(15, 25, 15);
-		scene.add(dirLight);
-
-		// 5. Création du plateau de jeu low-poly (2 triangles par face -> très léger pour le CPU)
 		const tileMeshes: THREE.Mesh[] = [];
-		// PlaneGeometry est encore plus léger qu'un BoxGeometry (2 triangles par case au lieu de 12 !)
-		const tileGeo = new THREE.PlaneGeometry(0.92, 0.92);
-		tileGeo.rotateX(-Math.PI / 2);
-
-		const matEven = new THREE.MeshLambertMaterial({color: 0x1e293b, side: THREE.DoubleSide});
-		const matOdd = new THREE.MeshLambertMaterial({color: 0x172033, side: THREE.DoubleSide});
-		const matSelected = new THREE.MeshLambertMaterial({
-			color: 0x10b981,
-			emissive: 0x059669,
-			side: THREE.DoubleSide,
-		});
-
+		const tileGeometry = new THREE.PlaneGeometry(0.94, 0.94);
+		tileGeometry.rotateX(-Math.PI / 2);
 		const offsetX = (mapWidth - 1) / 2;
 		const offsetZ = (mapHeight - 1) / 2;
-
 		for (let y = 0; y < mapHeight; y++)
 		{
 			for (let x = 0; x < mapWidth; x++)
 			{
-				const isEven = (x + y) % 2 === 0;
-				const tile = new THREE.Mesh(tileGeo, isEven ? matEven : matOdd);
+				const color = (x + y) % 2 === 0 ? 0x253548 : 0x1b2b3c;
+				const material = new THREE.MeshLambertMaterial({color, side: THREE.DoubleSide});
+				const tile = new THREE.Mesh(tileGeometry, material);
 				tile.position.set(x - offsetX, 0, y - offsetZ);
-				tile.userData = { gridX: x, gridY: y, defaultMat: isEven ? matEven : matOdd };
+				tile.userData = {gridX: x, gridY: y, defaultMaterial: material};
 				scene.add(tile);
 				tileMeshes.push(tile);
 			}
 		}
 
-		// Exemple d'un joueur et d'une ressource low-poly pour tester le volume 3D
-		const playerGeo = new THREE.ConeGeometry(0.28, 0.8, 5); // 5 faces seulement
-		const playerMat = new THREE.MeshLambertMaterial({ color: 0xf43f5e });
-		const demoPlayer = new THREE.Mesh(playerGeo, playerMat);
-		demoPlayer.position.set(0 - offsetX, 0.4, 0 - offsetZ);
-		scene.add(demoPlayer);
+		const actors = new THREE.Group();
+		scene.add(actors);
+		const world: SceneWorld = {scene, camera, renderer, controls, actors, tileMeshes, offsetX, offsetZ};
+		worldRef.current = world;
 
-		const stoneGeo = new THREE.OctahedronGeometry(0.18, 0); // 8 triangles seulement
-		const stoneMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8 });
-		const demoStone = new THREE.Mesh(stoneGeo, stoneMat);
-		demoStone.position.set(2 - offsetX, 0.2, 3 - offsetZ);
-		scene.add(demoStone);
-
-		// 6. Raycaster pour le clic sur une case
 		const raycaster = new THREE.Raycaster();
 		const pointer = new THREE.Vector2();
-		let currentSelected: THREE.Mesh | null = null;
-		let pointerDownPos = {x: 0, y: 0};
-
-		const onPointerDown = (e: PointerEvent) => {pointerDownPos = {x: e.clientX, y: e.clientY};};
-
-		const onPointerUp = (e: PointerEvent) => {
-		const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-		if (dist > 5)
-			return;
-
-		const rect = renderer.domElement.getBoundingClientRect();
-		pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-		pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-		raycaster.setFromCamera(pointer, camera);
-		const intersects = raycaster.intersectObjects(tileMeshes);
-
-		if (currentSelected)
-		{
-			currentSelected.material = currentSelected.userData.defaultMat;
-			currentSelected = null;
-		}
-
-		if (intersects.length > 0)
-		{
-			const hit = intersects[0].object as THREE.Mesh;
-			hit.material = matSelected;
-			currentSelected = hit;
-			onSelectTile({x: hit.userData.gridX, y: hit.userData.gridY});
-		} else {
-			onSelectTile(null);
-		}
+		let selectedTile: THREE.Mesh | null = null;
+		let pointerDownPosition = {x: 0, y: 0};
+		const onPointerDown = (event: PointerEvent) => {
+			pointerDownPosition = {x: event.clientX, y: event.clientY};
 		};
-
+		const onPointerUp = (event: PointerEvent) => {
+			if (Math.hypot(event.clientX - pointerDownPosition.x, event.clientY - pointerDownPosition.y) > 5)
+				return;
+			const rect = renderer.domElement.getBoundingClientRect();
+			pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+			pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+			raycaster.setFromCamera(pointer, camera);
+			const intersection = raycaster.intersectObjects(tileMeshes)[0];
+			if (selectedTile)
+			{
+				(selectedTile.material as THREE.Material).dispose();
+				selectedTile.material = selectedTile.userData.defaultMaterial as THREE.Material;
+				selectedTile = null;
+			}
+			if (!intersection)
+			{
+				onSelectTile(null);
+				return;
+			}
+			selectedTile = intersection.object as THREE.Mesh;
+			selectedTile.material = new THREE.MeshLambertMaterial({
+				color: 0x10b981,
+				emissive: 0x075c4b,
+				side: THREE.DoubleSide,
+			});
+			onSelectTile({
+				x: selectedTile.userData.gridX as number,
+				y: selectedTile.userData.gridY as number,
+			});
+		};
 		renderer.domElement.addEventListener('pointerdown', onPointerDown);
 		renderer.domElement.addEventListener('pointerup', onPointerUp);
 
-		// 7. Redimensionnement
 		const onResize = () => {
-			if (!container)
+			if (!container.clientWidth || !container.clientHeight)
 				return;
 			camera.aspect = container.clientWidth / container.clientHeight;
 			camera.updateProjectionMatrix();
@@ -138,26 +160,116 @@ export function TrantorScene({ mapWidth, mapHeight, onSelectTile }: TrantorScene
 		};
 		window.addEventListener('resize', onResize);
 
-		// 8. Boucle de rendu
-		let animId: number;
+		let animationFrame = 0;
 		const animate = () => {
-			animId = requestAnimationFrame(animate);
-			demoStone.rotation.y += 0.02;
+			animationFrame = requestAnimationFrame(animate);
+			const now = Date.now();
+			actors.children.forEach((actor) => {
+				if (actor.userData.broadcastTime === undefined)
+					return;
+				const age = now - (actor.userData.broadcastTime as number);
+				actor.visible = age < 4000;
+				const scale = 0.7 + Math.min(Math.max(age, 0), 3000) / 1800;
+				actor.scale.setScalar(scale);
+				const material = (actor as THREE.Mesh).material;
+				if (material instanceof THREE.MeshBasicMaterial)
+					material.opacity = Math.max(0, 1 - age / 4000);
+			});
 			controls.update();
 			renderer.render(scene, camera);
 		};
 		animate();
 
 		return () => {
-			cancelAnimationFrame(animId);
+			cancelAnimationFrame(animationFrame);
 			window.removeEventListener('resize', onResize);
 			renderer.domElement.removeEventListener('pointerdown', onPointerDown);
 			renderer.domElement.removeEventListener('pointerup', onPointerUp);
-			if (renderer.domElement.parentNode === container) {
+			controls.dispose();
+			disposeGroup(actors);
+			tileMeshes.forEach((tile) => {
+				tileGeometry.dispose();
+				const defaultMaterial = tile.userData.defaultMaterial as THREE.Material;
+				if (tile.material !== defaultMaterial)
+					(tile.material as THREE.Material).dispose();
+				defaultMaterial.dispose();
+			});
+			worldRef.current = null;
+			if (renderer.domElement.parentNode === container)
 				container.removeChild(renderer.domElement);
-			}
 		};
 	}, [mapWidth, mapHeight, onSelectTile]);
 
-	return <div ref={containerRef} className="absolute inset-0 w-full h-full bg-[#090d16]" />;
+	useEffect(() => {
+		const world = worldRef.current;
+		if (!world)
+			return;
+		disposeGroup(world.actors);
+
+		Object.values(tiles).forEach((tile) => {
+			Object.values(tile.resources).forEach((count, resourceIndex) => {
+				for (let index = 0; index < Math.min(count, 7); index++)
+				{
+					const geometry = resourceIndex === 0
+						? new THREE.IcosahedronGeometry(0.17, 0)
+						: new THREE.OctahedronGeometry(0.15, 0);
+					const material = new THREE.MeshLambertMaterial({color: resourceColors[resourceIndex]});
+					const resource = new THREE.Mesh(geometry, material);
+					const slot = resourceIndex * 7 + index;
+					resource.position.set(
+						tile.x - world.offsetX - 0.32 + (slot % 4) * 0.2,
+						0.19 + index * 0.04,
+						tile.y - world.offsetZ - 0.29 + Math.floor(slot / 4) * 0.2,
+					);
+					world.actors.add(resource);
+				}
+			});
+		});
+
+		Object.values(players).forEach((player) => {
+			const hue = (teams.indexOf(player.team) * 137.5 + 150) % 360;
+			const color = new THREE.Color().setHSL(hue / 360, 0.78, 0.62);
+			const group = new THREE.Group();
+			const body = new THREE.Mesh(
+				new THREE.SphereGeometry(0.24, 8, 6),
+				new THREE.MeshLambertMaterial({color}),
+			);
+			body.position.y = 0.38;
+			group.add(body);
+			const marker = new THREE.Mesh(
+				new THREE.ConeGeometry(0.15, 0.36, 5),
+				new THREE.MeshLambertMaterial({color: 0xf8fafc}),
+			);
+			marker.position.set(0, 0.39, -0.25);
+			group.add(marker);
+			group.position.set(player.x - world.offsetX, 0, player.y - world.offsetZ);
+			group.rotation.y = -((player.direction - 1) * Math.PI) / 2;
+			world.actors.add(group);
+		});
+
+		Object.values(eggs).forEach((egg) => {
+			const eggMesh = new THREE.Mesh(
+				new THREE.OctahedronGeometry(0.22, 1),
+				new THREE.MeshLambertMaterial({color: egg.hatched ? 0x64748b : 0xfbbf24, wireframe: true}),
+			);
+			eggMesh.position.set(egg.x - world.offsetX, 0.25, egg.y - world.offsetZ);
+			world.actors.add(eggMesh);
+		});
+
+		broadcasts.forEach((broadcast) => {
+			const player = players[broadcast.id];
+			if (!player)
+				return;
+			const sound = new THREE.Mesh(
+				new THREE.TorusGeometry(0.48, 0.025, 4, 20),
+				new THREE.MeshBasicMaterial({color: 0x67e8f9, transparent: true, opacity: 0.8}),
+			);
+			sound.rotation.x = -Math.PI / 2;
+			sound.position.set(player.x - world.offsetX, 0.08, player.y - world.offsetZ);
+			sound.userData.broadcastTime = broadcast.time;
+			world.actors.add(sound);
+		});
+	}, [tiles, players, eggs, broadcasts, teams]);
+
+	return <div ref={containerRef} className="absolute inset-0 h-full w-full bg-[#090d16]" />;
 }
