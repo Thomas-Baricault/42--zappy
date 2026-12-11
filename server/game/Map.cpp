@@ -134,6 +134,9 @@ void Map::Resize(const tbaricault::math::Vector2<int> &aSize)
     return;
 }
 
+void Map::Generation()
+{}
+
 // TODO resources generation
 
 Command Map::Msz() const
