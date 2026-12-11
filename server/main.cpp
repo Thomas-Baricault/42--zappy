@@ -1,3 +1,4 @@
+#include <csignal>
 #include <iostream>
 #include <span>
 #include <stdexcept>
@@ -10,7 +11,16 @@
 #include "network/Server.hpp"
 
 
-// TODO handle Ctrl+C
+void Interrupt(int aSignal)
+{
+    if (aSignal == SIGINT)
+    {
+        Server::Interrupt();
+        std::cerr << "Interrupted" << std::endl;
+    }
+    return;
+}
+
 int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand)
 {
     auto &vOut = aContext.getOut();
@@ -39,6 +49,7 @@ int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
 
 int main(int argc, char **argv)
 {
+    std::signal(SIGINT, Interrupt);
     try
     {
         return tbaricault::cli::run(

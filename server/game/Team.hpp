@@ -12,7 +12,7 @@
 class Egg;
 class Trantorian;
 
-
+// TODO HasWin() + victory handle
 class Team final
 {
     private :
