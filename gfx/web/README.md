@@ -1,32 +1,26 @@
-# React + TypeScript + Vite
+# Zappy graphic client
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The interface uses the native Ultralight host to connect to the Zappy server and
+renders the received world with Three.js' CPU-based SVG renderer. The connection
+handshake and graphic protocol are handled by the native host; the web UI consumes
+the initial map snapshot and subsequent server events.
 
-Currently, two official plugins are available:
+## Build and launch
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From the repository root:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+make -C gfx
+./bin/gfx -p <port> [-H <hostname>]
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The host defaults to `localhost` and the port to `7373`, matching the server.
+The native client uses the project's `tbaricault::sockets` library. It performs
+the `BIENVENUE` / `GRAPHIC` handshake and consumes the monitor protocol events.
+
+The map can be orbited and zoomed. Selecting a tile shows its resource counts and
+players; the sidebar tracks team levels, recent events, and the winner. Broadcasts
+are shown in the activity feed and visualized on the map. The monitor can refresh
+the map and teams, inspect a player's position, level, and inventory, and request
+a live time-unit update using the protocol's `msz`, `mct`, `tna`, `ppo`, `plv`,
+`pin`, `sgt`, and `sst` commands.
