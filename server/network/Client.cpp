@@ -66,8 +66,6 @@ void Client::PushCommand(Command aCommand)
     return;
 }
 
-#include <iostream>
-// TODO use suc/sbp for gfx
 void Client::Parse(std::string &aMessage)
 {
     try
@@ -129,10 +127,7 @@ void Client::Parse(std::string &aMessage)
                 {
                     tbaricault::cli::Context vContext(aMessage);
                     if (vContext.getArgc() == 0)
-                    {
-                        this->Destroy();
                         break;
-                    }
                     tbaricault::cli::Command &vCli = this->mType == Client::Type::Ai
                         ? Client::AiCli()
                         : Client::GraphicCli();
@@ -150,19 +145,31 @@ void Client::Parse(std::string &aMessage)
     {
         throw;
     }
-    catch (const std::exception &e)
+    catch (const tbaricault::cli::Command::ParsingError &e)
     {
-        std::cout << "Client::Parse(): " << e.what() << std::endl;
-        this->Destroy();
+        if (this->mType == Type::Ai)
+            this->Destroy();
+        else if (e.getCommand().getName().empty())
+            this->send(Command(Command::Suc()));
+        else
+            this->send(Command(Command::Sbp()));
+    }
+    catch (const std::exception &)
+    {
+        if (this->mType == Type::Ai)
+            this->Destroy();
+        else
+            this->send(Command(Command::Smg())
+                .SetArg("M", std::string("ERROR")));
     }
     return;
 }
 
 void Client::Run(int aTime)
 {
-    try
+    while (*this && aTime)
     {
-        while (*this && aTime)
+        try
         {
             int vUsed = aTime;
             if (this->mTrantorian)
@@ -175,18 +182,21 @@ void Client::Run(int aTime)
                 {
                     Command vExecuted = vCommand;
                     this->mCommands.pop();
-                    vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
+                    vCommand.GetCommand().getCallback()({}, vExecuted.GetCommand());
                 }
             }
             if (this->mTrantorian)
                 this->mTrantorian->Run(vUsed);
             aTime -= vUsed;
         }
-    }
-    catch (const std::exception &e)
-    {
-        std::cout << "Client::Run(): " << e.what() << std::endl;
-        this->Destroy();
+        catch (const std::exception &)
+        {
+            if (this->mType == Type::Ai)
+                this->Destroy();
+            else
+                this->send(Command(Command::Smg())
+                    .SetArg("M", std::string("ERROR")));
+        }
     }
     return;
 }
