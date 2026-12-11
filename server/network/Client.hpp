@@ -48,6 +48,8 @@ class Client final
 
         void Destroy();
 
+        void PushCommand(Command aCommand);
+
         void Parse(std::string &aMessage);
         void Run(int aTime);
 };

@@ -23,7 +23,9 @@ class Command final
         static const Command &ConnectNbr();
         static const Command &Drop();
         static const Command &Fork();
+        static const Command &ForkEnd();
         static const Command &Incantation();
+        static const Command &IncantationEnd();
         static const Command &Inventory();
         static const Command &Kick();
         static const Command &Left();
@@ -61,7 +63,7 @@ class Command final
         Command() = delete;
         Command(const Command &aOther) = default;
         Command(Command &&aOther) noexcept = default;
-        Command(tbaricault::cli::Command aCommand, int aDelay = -1) noexcept;
+        Command(tbaricault::cli::Command aCommand, int aDelay = -1);
 
         ~Command() noexcept = default;
 

@@ -58,7 +58,14 @@ void Client::Destroy()
     }
     return;
 }
-#include <iostream>
+
+void Client::PushCommand(Command aCommand)
+{
+    if (this->mCommands.size() < 10)
+        this->mCommands.push(std::move(aCommand));
+    return;
+}
+
 void Client::Parse(std::string &aMessage)
 {
     try
@@ -118,8 +125,6 @@ void Client::Parse(std::string &aMessage)
                 case Client::Type::Ai:
                 case Client::Type::Graphic:
                 {
-                    if (this->mCommands.size() == 10)
-                        break;
                     tbaricault::cli::Context vContext(aMessage);
                     if (vContext.getArgc() == 0)
                     {
@@ -130,7 +135,7 @@ void Client::Parse(std::string &aMessage)
                         ? Client::AiCli()
                         : Client::GraphicCli();
                     vCli.reset();
-                    this->mCommands.push(vCli
+                    this->PushCommand(vCli
                         .parse(vContext)
                         .setData(this)
                     );
@@ -145,7 +150,6 @@ void Client::Parse(std::string &aMessage)
     }
     catch (const std::exception &e)
     {
-        std::cout << e.what() << std::endl;
         this->Destroy();
     }
     return;
@@ -166,8 +170,9 @@ void Client::Run(int aTime)
                 vUsed = vCommand.Consume(vUsed);
                 if (vCommand.IsReady())
                 {
-                    vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
+                    Command vExecuted = vCommand;
                     this->mCommands.pop();
+                    vCommand.GetCommand().getCallback()({}, vCommand.GetCommand());
                 }
             }
             if (this->mTrantorian)
@@ -177,7 +182,6 @@ void Client::Run(int aTime)
     }
     catch (const std::exception &e)
     {
-        std::cout << e.what() << std::endl;
         this->Destroy();
     }
     return;

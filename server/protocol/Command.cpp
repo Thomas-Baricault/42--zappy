@@ -15,19 +15,45 @@ const std::unordered_map<std::string, const Command *> &Command::All()
             &Command::ConnectNbr(),
             &Command::Drop(),
             &Command::Fork(),
+            &Command::ForkEnd(),
             &Command::Incantation(),
+            &Command::IncantationEnd(),
             &Command::Inventory(),
             &Command::Kick(),
             &Command::Left(),
             &Command::Right(),
             &Command::See(),
-            &Command::Take()
+            &Command::Take(),
+            &Command::Bct(),
+            &Command::Ebo(),
+            &Command::Edi(),
+            &Command::Eht(),
+            &Command::Enw(),
+            &Command::Mct(),
+            &Command::Msz(),
+            &Command::Pbc(),
+            &Command::Pdi(),
+            &Command::Pdr(),
+            &Command::Pex(),
+            &Command::Pfk(),
+            &Command::Pgt(),
+            &Command::Pic(),
+            &Command::Pie(),
+            &Command::Pin(),
+            &Command::Plv(),
+            &Command::Pnw(),
+            &Command::Ppo(),
+            &Command::Sbp(),
+            &Command::Seg(),
+            &Command::Sgt(),
+            &Command::Smg(),
+            &Command::Sst(),
+            &Command::Suc(),
+            &Command::Tna()
         };
         std::unordered_map<std::string, const Command *> vAll;
         for (auto vCommand : vCommands)
-        {
             vAll.insert({vCommand->GetCommand().getName(), vCommand});
-        }
         return vAll;
     }();
     return vAll;
@@ -87,6 +113,17 @@ const Command &Command::Fork()
         tbaricault::cli::Command(false)
             .setCallback(Trantorian::Fork)
             .setName("fork"),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::ForkEnd()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Trantorian::ForkEnd)
+            .setName("forkEnd"),
         42
     );
     return vInstance;
@@ -98,6 +135,17 @@ const Command &Command::Incantation()
         tbaricault::cli::Command(false)
             .setCallback(Trantorian::Incantation)
             .setName("incantation"),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::IncantationEnd()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Trantorian::IncantationEnd)
+            .setName("incantationEnd"),
         300
     );
     return vInstance;
@@ -547,16 +595,12 @@ const Command &Command::Tna()
 }
 
 
-Command::Command(tbaricault::cli::Command aCommand, int aDelay) noexcept
+Command::Command(tbaricault::cli::Command aCommand, int aDelay)
     : mCommand(std::move(aCommand))
-    , mDelay(aDelay)
 {
-    if (this->mDelay == -1)
-    {
-        this->mDelay = Command::All().contains(this->mCommand.getName())
-            ? Command::All().at(this->mCommand.getName())->mDelay
-            : 0;
-    }
+    this->mDelay = aDelay == -1
+        ? Command::All().at(this->mCommand.getName())->mDelay
+        : aDelay;
     return;
 }
 
