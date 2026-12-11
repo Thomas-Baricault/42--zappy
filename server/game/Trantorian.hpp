@@ -79,6 +79,7 @@ class Trantorian final
 
         void Move(const tbaricault::math::Vector2<int> &aPos);
         void Move(Direction aDirection);
+        void Elevate();
 
         void Run(int aTime);
 

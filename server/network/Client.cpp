@@ -66,6 +66,8 @@ void Client::PushCommand(Command aCommand)
     return;
 }
 
+#include <iostream>
+// TODO use suc/sbp for gfx
 void Client::Parse(std::string &aMessage)
 {
     try
@@ -150,6 +152,7 @@ void Client::Parse(std::string &aMessage)
     }
     catch (const std::exception &e)
     {
+        std::cout << "Client::Parse(): " << e.what() << std::endl;
         this->Destroy();
     }
     return;
@@ -182,6 +185,7 @@ void Client::Run(int aTime)
     }
     catch (const std::exception &e)
     {
+        std::cout << "Client::Run(): " << e.what() << std::endl;
         this->Destroy();
     }
     return;

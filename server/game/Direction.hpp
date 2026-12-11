@@ -15,10 +15,11 @@ class Direction final
             West = 4,
         };
 
+        static constexpr int Min = static_cast<int>(Value::North);
+        static constexpr int Max = static_cast<int>(Value::West);
+
         Value mValue;
 
-        static int Min() noexcept;
-        static int Max() noexcept;
         static Direction Random() noexcept;
 
         Direction(const Direction &aOther) noexcept = default;

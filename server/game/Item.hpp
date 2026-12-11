@@ -17,10 +17,11 @@ class Item final
             Thystame = 6,
         };
 
+        static constexpr int Min = static_cast<int>(Value::Food);
+        static constexpr int Max = static_cast<int>(Value::Thystame);
+
         Value mValue;
 
-        static int Min() noexcept;
-        static int Max() noexcept;
         static Item fromName(const std::string &aName);
 
         Item(const Item &aOther) noexcept = default;

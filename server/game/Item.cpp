@@ -4,16 +4,6 @@
 #include "Item.hpp"
 
 
-int Item::Min() noexcept
-{
-    return static_cast<int>(Value::Food);
-}
-
-int Item::Max() noexcept
-{
-    return static_cast<int>(Value::Thystame);
-}
-
 Item Item::fromName(const std::string &aName)
 {
     if (aName == "nourriture")

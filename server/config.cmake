@@ -18,6 +18,7 @@ set(SRC
     game/Cell
     game/Direction
     game/Egg
+    game/Incantation
     game/Inventory
     game/Item
     game/Map
