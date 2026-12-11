@@ -10,8 +10,9 @@ Le client contrôle un joueur, se connecte au serveur Zappy, interprète ses ré
 
 ## 2. État de départ et conventions du dépôt
 
-- `client/main.cpp` ne contient actuellement qu’un point d’entrée vide et `client/ai/Client.hpp` est vide.
-- Le client est configuré en C++23 dans `client/CMakeLists.txt`. Le binaire attendu est `client` et le Makefile racine possède déjà une cible `client`.
+- `client/main.cpp` analyse les arguments, établit la connexion et termine le handshake, puis demande l’inventaire, la vision et le nombre de connexions disponibles. La stratégie autonome n’est pas encore implémentée.
+- `client/Protocol/` contient le transport TCP, le lecteur de lignes, le handshake, le suivi des commandes en attente et les parseurs de l’état initial du joueur.
+- Le client est configuré en C++23 dans `client/CMakeLists.txt`. `make -C client` construit le binaire `client`, et le Makefile racine possède aussi une cible `client`.
 - Les futurs fichiers doivent rester dans `client/`, à côté des fichiers qui leur correspondent. Ne pas introduire d’arborescence distincte `src/`/`include/`.
 - Respecter les conventions de `CODE_STYLE.md` et l’organisation actuelle ; les responsabilités proposées ci-dessous ne préjugent pas de la création de classes ou fichiers superflus.
 - Le protocole et les règles de jeu définis par le sujet sont la source de vérité. Les textes exacts de réponses seront également confrontés au serveur une fois son implémentation stabilisée.
