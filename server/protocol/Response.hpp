@@ -13,12 +13,14 @@ class Response final
         std::string mData;
 
     public :
-        static Response Welcome();
-        static Response Ko();
-        static Response Ok();
         static Response Dead();
-        static Response Move(Direction aFrom);
+        static Response Incantation();
+        static Response Ko();
+        static Response Level(int aLevel);
         static Response Message(int aFrom, const std::string &aMessage);
+        static Response Move(Direction aFrom);
+        static Response Ok();
+        static Response Welcome();
 
         Response() = delete;
         Response(const Response &aOther) = default;

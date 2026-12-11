@@ -3,14 +3,14 @@
 #include "Response.hpp"
 
 
-Response Response::Welcome()
+Response Response::Dead()
 {
-    return Response("BIENVENUE");
+    return Response("mort");
 }
 
-Response Response::Ok()
+Response Response::Incantation()
 {
-    return Response("ok");
+    return Response("elevation en cours");
 }
 
 Response Response::Ko()
@@ -18,17 +18,9 @@ Response Response::Ko()
     return Response("ko");
 }
 
-Response Response::Dead()
+Response Response::Level(int aLevel)
 {
-    return Response("mort");
-}
-
-Response Response::Move(Direction aFrom)
-{
-    return Response(
-        "deplacement " +
-        static_cast<std::string>(aFrom)
-    );
+    return Response("niveau actuel : " + tbaricault::uniconvert::convert<int, std::string>(aLevel));
 }
 
 Response Response::Message(int aFrom, const std::string &aMessage)
@@ -39,6 +31,24 @@ Response Response::Message(int aFrom, const std::string &aMessage)
         ',' +
         aMessage
     );
+}
+
+Response Response::Move(Direction aFrom)
+{
+    return Response(
+        "deplacement " +
+        static_cast<std::string>(aFrom)
+    );
+}
+
+Response Response::Ok()
+{
+    return Response("ok");
+}
+
+Response Response::Welcome()
+{
+    return Response("BIENVENUE");
 }
 
 

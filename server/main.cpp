@@ -20,13 +20,12 @@ int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
     auto vTeams = aCommand.getArg<tbaricault::cli::Multiple<std::string>>("teams").getValue();
     auto vClients = aCommand.getArg<tbaricault::cli::Optional<int>>("clients").getValue();
     auto vTime = aCommand.getArg<tbaricault::cli::Optional<int>>("time").getValue();
-    auto vDensity = aCommand.getArg<tbaricault::cli::Optional<float>>("density").getValue();
     if (vTeams.empty())
         throw std::runtime_error("there must be at least one team");
     for (const auto &vTeam : vTeams)
         Team::New(vTeam, vClients);
     Map::Instance().Resize({vWidth, vHeight});
-    Map::Instance().Generate(vDensity);
+    Map::Instance().Generate();
     if (tbaricault::sockets::Runtime _{})
     {
         Server &vServer = Server::New(vTime);
@@ -81,12 +80,7 @@ int main(int argc, char **argv)
                         .setShort('t')
                         .setValueName("t")
                         .setDescription("Time unit divider (the greater t is, the faster the game will go)")
-                        .setDefault(1))
-                .add(tbaricault::cli::Optional<float>()
-                        .setName("density")
-                        .setShort('d')
-                        .setDescription("Resources density (number per map cell for each resource)")
-                        .setDefault(0.3)),
+                        .setDefault(1)),
             std::span(argv + 1, argc - 1));
     }
     catch (const std::bad_alloc &)

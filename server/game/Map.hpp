@@ -39,7 +39,7 @@ class Map final
         tbaricault::math::Vector2<int> Clamp(tbaricault::math::Vector2<int> aPos) const noexcept;
 
         void Resize(const tbaricault::math::Vector2<int> &aSize);
-        void Generate(float aDensity);
+        void Generate();
 
         Command Msz() const;
 };

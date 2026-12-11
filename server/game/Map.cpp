@@ -134,11 +134,21 @@ void Map::Resize(const tbaricault::math::Vector2<int> &aSize)
     return;
 }
 
-void Map::Generate(float aDensity)
+void Map::Generate()
 {
+    constexpr float vDensities[7] = {
+        0.5,
+        0.3,
+        0.15,
+        0.1,
+        0.1,
+        0.08,
+        0.05
+    };
     for (int i = Item::Min(); i <= Item::Max(); i++)
-        for (int j = 0; j < std::ceil(this->mSize.x * this->mSize.y * aDensity); j++)
+        for (int j = 0; j < std::ceil(this->mSize.x * this->mSize.y * vDensities[i]); j++)
             (*this)[this->RandomPos()].GetItems().Add(i);
+    return;
 }
 
 Command Map::Msz() const
