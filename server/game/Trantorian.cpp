@@ -208,13 +208,13 @@ int Trantorian::Kick(const tbaricault::cli::Context &, const tbaricault::cli::Co
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     std::set<int> vPlayers = Map::Instance()[vTrantorian.mPos].GetTrantorians();
-    Server::Instance().PushEvent(vTrantorian.Pex());
     for (auto vId : vPlayers)
     {
         if (vId != vTrantorian.mId)
         {
             Trantorian &vOther = *Trantorian::mAll.at(vId);
             vOther.Move(vTrantorian.mDirection);
+            Server::Instance().PushEvent(vTrantorian.Pex());
             Server::Instance().PushEvent(vOther.Ppo());
             vOther.mClient->send(Response::Move(vTrantorian.mDirection.Opposite()));
         }
@@ -394,6 +394,7 @@ void Trantorian::Destroy()
         this->mClient->send(Response::Dead());
         this->mClient->Destroy();
     }
+    Server::Instance().PushEvent(this->Pdi());
     this->GetTeam().Unregister(*this);
     Map::Instance()[this->mPos].GetTrantorians().erase(this->mId);
     Trantorian::mAll.erase(this->mId);

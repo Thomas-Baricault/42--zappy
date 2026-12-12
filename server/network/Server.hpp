@@ -10,7 +10,6 @@
 #include "Client.hpp"
 
 
-// TODO don't use fnctl
 class Server final
     : public tbaricault::sockets::tcp::Server<Client>
 {

@@ -19,6 +19,7 @@ void Server::_handleConnect(Client &aClient)
 
 void Server::_handleDisconnect(Client &aClient)
 {
+    aClient.Destroy();
     tbaricault::sockets::tcp::Server<Client>::_handleDisconnect(aClient);
     return;
 }
