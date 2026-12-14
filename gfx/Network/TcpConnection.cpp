@@ -22,7 +22,7 @@ TcpConnection::TcpConnection(const std::string &aHostname, std::uint16_t aPort)
         tbaricault::sockets::Address::describeHost(aHostname, vService, vSocketInfos);
 
     if (vAddresses.empty())
-        throw std::runtime_error("Could not resolve server address '" + aHostname + "'.");
+        throw std::runtime_error("Could not resolve server address '" + aHostname + "'");
 
     for (const tbaricault::sockets::Address &vAddress : vAddresses)
     {
@@ -34,7 +34,7 @@ TcpConnection::TcpConnection(const std::string &aHostname, std::uint16_t aPort)
         }
     }
 
-    throw std::runtime_error("Could not connect to server at " + aHostname + ":" + vService + ".");
+    throw std::runtime_error("Could not connect to server at " + aHostname + ":" + vService);
 }
 
 void TcpConnection::Close() noexcept
@@ -45,15 +45,14 @@ void TcpConnection::Close() noexcept
 void TcpConnection::Send(const std::string &aData)
 {
     if (!mClient.send(aData))
-        throw std::runtime_error("Failed to send data to the server.");
+        throw std::runtime_error("Failed to send data to the server");
 }
 
 std::optional<std::string> TcpConnection::ReceiveAvailable()
 {
     pollfd vDescriptor{mClient._handle, POLLIN, 0};
     int vResult;
-    do
-    {
+    do {
         vResult = poll(&vDescriptor, 1, 0);
     } while (vResult < 0 && errno == EINTR);
 
@@ -62,12 +61,12 @@ std::optional<std::string> TcpConnection::ReceiveAvailable()
     if (vResult == 0)
         return std::nullopt;
     if ((vDescriptor.revents & (POLLERR | POLLNVAL)) != 0)
-        throw std::runtime_error("Server connection failed while waiting for data.");
+        throw std::runtime_error("Server connection failed while waiting for data");
     if ((vDescriptor.revents & (POLLIN | POLLHUP)) == 0)
-        throw std::runtime_error("Server connection became unavailable.");
+        throw std::runtime_error("Server connection became unavailable");
 
     std::string vData;
     if (!mClient.receive(vData) || vData.empty())
-        throw std::runtime_error("Server closed the connection.");
+        throw std::runtime_error("Server closed the connection");
     return vData;
 }

@@ -18,11 +18,11 @@ int Callback(const tbaricault::cli::Context &, const tbaricault::cli::Command &a
 	const std::string vHostname =
 		aCommand.getArg<tbaricault::cli::Optional<std::string>>("hostname").getValue();
 	if (vPort < 1 || vPort > std::numeric_limits<std::uint16_t>::max())
-		throw std::invalid_argument("Port must be between 1 and 65535.");
+		throw std::invalid_argument("Port must be between 1 and 65535");
 
 	tbaricault::sockets::Runtime vSocketsRuntime;
 	if (!vSocketsRuntime)
-		throw std::runtime_error("Failed to initialize the sockets runtime.");
+		throw std::runtime_error("Failed to initialize the sockets runtime");
 
 	TcpConnection vConnection(vHostname, static_cast<std::uint16_t>(vPort));
 	ZappyWindow vWindow(vConnection, vHostname, static_cast<std::uint16_t>(vPort));

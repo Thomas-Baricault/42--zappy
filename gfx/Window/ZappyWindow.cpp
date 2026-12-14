@@ -186,7 +186,7 @@ void ZappyWindow::PollServer()
 			if (!mHandshakeComplete)
 			{
 				if (vLine != "BIENVENUE")
-					throw std::runtime_error("Unexpected server greeting: " + vLine);
+					throw std::runtime_error("Unexpected server greeting : " + vLine);
 				mConnection.Send("GRAPHIC\n");
 				mHandshakeComplete = true;
 				SendToWeb("status", "Connected to " + mHostname + ":" + std::to_string(mPort));
@@ -198,7 +198,7 @@ void ZappyWindow::PollServer()
 	}
 	catch (const std::runtime_error &aError)
 	{
-		SendToWeb("status", std::string("Connection lost: ") + aError.what());
+		SendToWeb("status", std::string("Connection lost : ") + aError.what());
 		CloseConnection();
 	}
 }
@@ -230,25 +230,18 @@ void ZappyWindow::HandleMonitorCommand(const std::string &aMessage)
 	{
 		return vArguments.empty();
 	};
-	const bool vIsReadCommand =
-		(vCommand == "msz" || vCommand == "mct" || vCommand == "tna" || vCommand == "sgt") &&
-		vHasNoArguments();
-	const bool vIsTileRequest =
-		vCommand == "bct" && vArguments.size() == 2 &&
-		vIsInteger(vArguments[0]) && vIsInteger(vArguments[1]);
-	const bool vIsPlayerRequest =
-		(vCommand == "ppo" || vCommand == "plv" || vCommand == "pin") &&
-		vArguments.size() == 1 && vIsInteger(vArguments[0]);
-	const bool vIsTimeUpdate =
-		vCommand == "sst" && vArguments.size() == 1 && vIsPositiveInteger(vArguments[0]);
+	const bool vIsReadCommand = (vCommand == "msz" || vCommand == "mct" || vCommand == "tna" || vCommand == "sgt") && vHasNoArguments();
+	const bool vIsTileRequest = vCommand == "bct" && vArguments.size() == 2 && vIsInteger(vArguments[0]) && vIsInteger(vArguments[1]);
+	const bool vIsPlayerRequest = (vCommand == "ppo" || vCommand == "plv" || vCommand == "pin") && vArguments.size() == 1 && vIsInteger(vArguments[0]);
+	const bool vIsTimeUpdate = vCommand == "sst" && vArguments.size() == 1 && vIsPositiveInteger(vArguments[0]);
 	if (!(vIsReadCommand || vIsTileRequest || vIsPlayerRequest || vIsTimeUpdate))
 	{
-		SendToWeb("status", "Unsupported or invalid monitor command.");
+		SendToWeb("status", "Unsupported or invalid monitor command");
 		return;
 	}
 	if (!mConnectionActive || !mHandshakeComplete)
 	{
-		SendToWeb("status", "The server connection is not ready.");
+		SendToWeb("status", "The server connection is not ready");
 		return;
 	}
 
@@ -262,7 +255,7 @@ void ZappyWindow::HandleMonitorCommand(const std::string &aMessage)
 	}
 	catch (const std::runtime_error &aError)
 	{
-		SendToWeb("status", std::string("Failed to send monitor request: ") + aError.what());
+		SendToWeb("status", std::string("Failed to send monitor request : ") + aError.what());
 		CloseConnection();
 	}
 }
@@ -279,9 +272,7 @@ void ZappyWindow::FlushWebEvents()
 	while (!mWebEvents.empty())
 	{
 		const auto &[vEvent, vData] = mWebEvents.front();
-		std::string vScript =
-			"window.dispatchEvent(new CustomEvent(\"zappy:" + EscapeJavaScriptString(vEvent) +
-			"\", { detail: \"" + EscapeJavaScriptString(vData) + "\" }));";
+		std::string vScript = "window.dispatchEvent(new CustomEvent(\"zappy:" + EscapeJavaScriptString(vEvent) + "\", { detail: \"" + EscapeJavaScriptString(vData) + "\" }));";
 		mPanel->view()->EvaluateScript(vScript.c_str());
 		mWebEvents.pop_front();
 	}
