@@ -3,6 +3,7 @@
 #include "../game/Map.hpp"
 #include "../game/Team.hpp"
 #include "../game/Trantorian.hpp"
+#include "../network/Server.hpp"
 #include "Command.hpp"
 
 
@@ -537,6 +538,7 @@ const Command &Command::Sgt()
 {
     static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Server::Sgt)
             .setName("sgt")
             .add(tbaricault::cli::Positional<int>()
                 .setName("T")
@@ -562,6 +564,7 @@ const Command &Command::Sst()
 {
     static Command vInstance(
         tbaricault::cli::Command(false)
+            .setCallback(Server::Sst)
             .setName("sst")
             .add(tbaricault::cli::Positional<int>()
                 .setName("T")),
