@@ -7,7 +7,7 @@
 
 
 static constexpr std::array<const char *, static_cast<std::size_t>(Resource::Count)> ResourceNames{
-    "food",
+    "nourriture",
     "linemate",
     "deraumere",
     "sibur",
