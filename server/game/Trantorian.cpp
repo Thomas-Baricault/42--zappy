@@ -6,6 +6,7 @@
 #include "../protocol/Command.hpp"
 #include "../protocol/Response.hpp"
 #include "Egg.hpp"
+#include "Incantation.hpp"
 #include "Map.hpp"
 #include "Team.hpp"
 #include "Trantorian.hpp"
@@ -138,23 +139,50 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
 {
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
-    Server::Instance().PushEvent(Command(Command::Pic())
-        .SetArg("X", vTrantorian.mPos.x)
-        .SetArg("Y", vTrantorian.mPos.y)
-        .SetArg("L", vTrantorian.mLevel)
-        .SetVarg("n", std::vector<int>(vTrantorian.mId)));
-    auto vCommand = Command::IncantationEnd().GetCommand();
-    vClient.PushCommand(vCommand.setData<Client>(&vClient));
-    vClient.send(Response::Incantation());
+    if (vTrantorian.mLevel < 8)
+    {
+        auto vIncantation = ::Incantation(vTrantorian);
+        if (vIncantation.Check())
+        {
+            auto vIds = vIncantation.GetPlayers();
+            Server::Instance().PushEvent(Command(Command::Pic())
+                .SetArg("X", vTrantorian.mPos.x)
+                .SetArg("Y", vTrantorian.mPos.y)
+                .SetArg("L", vTrantorian.mLevel)
+                .SetVarg("n", std::vector<int>(vIds.begin(), vIds.end())));
+            auto vCommand = Command::IncantationEnd().GetCommand();
+            vClient.PushCommand(vCommand.setData<Client>(&vClient));
+            vClient.send(Response::Incantation());
+            return 0;
+        }
+    }
+    vClient.send(Response::Ko());
     return 0;
 }
 
 int Trantorian::IncantationEnd(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    // TODO
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
-    vClient.send(Response::Level(vTrantorian.mLevel));
+    if (vTrantorian.mLevel < 8)
+    {
+        auto vIncantation = ::Incantation(vTrantorian);
+        if (vIncantation.Check())
+        {
+            Server::Instance().PushEvent(Command(Command::Pie())
+                .SetArg("X", vTrantorian.mPos.x)
+                .SetArg("Y", vTrantorian.mPos.y)
+                .SetArg("R", 1));
+            vIncantation.Apply();
+            Team::CheckWin();
+            return 0;
+        }
+    }
+    Server::Instance().PushEvent(Command(Command::Pie())
+        .SetArg("X", vTrantorian.mPos.x)
+        .SetArg("Y", vTrantorian.mPos.y)
+        .SetArg("R", 0));
+    vClient.send(Response::Ko());
     return 0;
 }
 
@@ -180,13 +208,13 @@ int Trantorian::Kick(const tbaricault::cli::Context &, const tbaricault::cli::Co
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     std::set<int> vPlayers = Map::Instance()[vTrantorian.mPos].GetTrantorians();
-    Server::Instance().PushEvent(vTrantorian.Pex());
     for (auto vId : vPlayers)
     {
         if (vId != vTrantorian.mId)
         {
             Trantorian &vOther = *Trantorian::mAll.at(vId);
             vOther.Move(vTrantorian.mDirection);
+            Server::Instance().PushEvent(vTrantorian.Pex());
             Server::Instance().PushEvent(vOther.Ppo());
             vOther.mClient->send(Response::Move(vTrantorian.mDirection.Opposite()));
         }
@@ -366,6 +394,7 @@ void Trantorian::Destroy()
         this->mClient->send(Response::Dead());
         this->mClient->Destroy();
     }
+    Server::Instance().PushEvent(this->Pdi());
     this->GetTeam().Unregister(*this);
     Map::Instance()[this->mPos].GetTrantorians().erase(this->mId);
     Trantorian::mAll.erase(this->mId);
@@ -383,6 +412,16 @@ void Trantorian::Move(const tbaricault::math::Vector2<int> &aPos)
 void Trantorian::Move(Direction aDirection)
 {
     this->Move(Map::Instance().Clamp(this->mPos + aDirection.Vector()));
+    return;
+}
+
+void Trantorian::Elevate()
+{
+    this->mLevel++;
+    if (this->mLevel == 8)
+        this->GetTeam().ReachMaxLevel();
+    Server::Instance().PushEvent(this->Plv());
+    this->mClient->send(Response::Level(this->mLevel));
     return;
 }
 
@@ -417,7 +456,7 @@ Command Trantorian::Pex() const
 Command Trantorian::Pin() const
 {
     std::vector<int> vItems;
-    for (int i = Item::Min(); i <= Item::Max(); i++)
+    for (int i = Item::Min; i <= Item::Max; i++)
         vItems.push_back(this->mInventory.Count(i));
     return Command(Command::Pin())
         .SetArg("n", this->mId)

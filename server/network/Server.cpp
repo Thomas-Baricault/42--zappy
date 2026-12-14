@@ -9,6 +9,8 @@
 
 std::unique_ptr<Server> Server::mInstance = nullptr;
 
+std::atomic<bool> Server::mRunning = true;
+
 void Server::_handleConnect(Client &aClient)
 {
     aClient.send(Response::Welcome());
@@ -17,6 +19,7 @@ void Server::_handleConnect(Client &aClient)
 
 void Server::_handleDisconnect(Client &aClient)
 {
+    aClient.Destroy();
     tbaricault::sockets::tcp::Server<Client>::_handleDisconnect(aClient);
     return;
 }
@@ -36,6 +39,12 @@ Server &Server::New(int aTime)
 Server &Server::Instance()
 {
     return *Server::mInstance;
+}
+
+void Server::Interrupt()
+{
+    Server::mRunning = false;
+    return;
 }
 
 int Server::Sgt(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
@@ -78,7 +87,7 @@ bool Server::Run()
         std::chrono::duration<double>(1.0 / mTime)
     );
     auto vTime = std::chrono::steady_clock::now();
-    while (tbaricault::sockets::tcp::Server<Client>::run(vWait))
+    while (Server::mRunning && tbaricault::sockets::tcp::Server<Client>::run(vWait))
     {
         auto vDelta = std::chrono::steady_clock::now() - vTime;
         int vCount = static_cast<int>(vDelta / vResolution);
@@ -98,7 +107,8 @@ bool Server::Run()
             for (auto vEgg : vEggs)
                 vEgg->Run(vCount);
             for (auto &vClient : this->_clients)
-                vClient->Run(vCount);
+                if (Server::mRunning)
+                    vClient->Run(vCount);
             while (!this->mEvents.empty())
             {
                 for (auto &vClient : this->_clients)
@@ -109,6 +119,7 @@ bool Server::Run()
             vWait = 0;
         }
     }
+    this->close();
     return false;
 }
 

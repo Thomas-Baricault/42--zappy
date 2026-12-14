@@ -43,7 +43,7 @@ void Cell::Merge(Cell &aOther)
 Command Cell::Bct() const
 {
     std::vector<int> vContent;
-    for (int i = Item::Min(); i <= Item::Max(); i++)
+    for (int i = Item::Min; i <= Item::Max; i++)
         vContent.push_back(this->mItems.Count(i));
     return Command(Command::Bct())
         .SetArg("X", this->mPos.x)

@@ -1,7 +1,8 @@
 #pragma once
 
-#include <queue>
+#include <atomic>
 #include <memory>
+#include <queue>
 #include <string>
 #include <tbaricault/sockets.hpp>
 
@@ -9,12 +10,12 @@
 #include "Client.hpp"
 
 
-// TODO don't use fnctl
 class Server final
     : public tbaricault::sockets::tcp::Server<Client>
 {
     private :
         static std::unique_ptr<Server> mInstance;
+        static std::atomic<bool> mRunning;
 
         int mTime;
         std::queue<std::string> mEvents;
@@ -27,6 +28,7 @@ class Server final
     public :
         static Server &New(int aTime);
         static Server &Instance();
+        static void Interrupt();
 
         static int Sgt(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Sst(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
