@@ -266,7 +266,7 @@ int Trantorian::See(const tbaricault::cli::Context &, const tbaricault::cli::Com
             {
                 for (int k = 0; k < vCount; k++)
                 {
-                    if (vFirst2)
+                    if (!vFirst2)
                         vResult += ' ';
                     vResult += vItem.toName();
                     vFirst2 = false;
@@ -276,7 +276,7 @@ int Trantorian::See(const tbaricault::cli::Context &, const tbaricault::cli::Com
             {
                 if (vId != vTrantorian.mId)
                 {
-                    if (vFirst2)
+                    if (!vFirst2)
                         vResult += ' ';
                     vResult += "player";
                     vFirst2 = false;
