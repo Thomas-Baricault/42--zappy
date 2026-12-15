@@ -10,7 +10,7 @@ Le client contrôle un joueur, se connecte au serveur Zappy, interprète ses ré
 
 ## 2. État de départ et conventions du dépôt
 
-- `client/main.cpp` analyse les arguments, établit la connexion et termine le handshake, puis demande l’inventaire, la vision et le nombre de connexions disponibles. La stratégie autonome n’est pas encore implémentée.
+- `client/main.cpp` analyse les arguments, établit la connexion et termine le handshake. La boucle de décision et la stratégie du joueur sont isolées dans `client/IA/PlayerAI`; elles demandent l’inventaire, la vision et le nombre de connexions disponibles.
 - `client/Protocol/` contient le transport TCP, le lecteur de lignes, le handshake, le suivi des commandes en attente et les parseurs de l’état initial du joueur.
 - Le client est configuré en C++23 dans `client/CMakeLists.txt`. `make -C client` construit le binaire `client`, et le Makefile racine possède aussi une cible `client`.
 - Les futurs fichiers doivent rester dans `client/`, à côté des fichiers qui leur correspondent. Ne pas introduire d’arborescence distincte `src/`/`include/`.
@@ -164,6 +164,13 @@ L’ordre ci-dessous permet de vérifier chaque couche avant d’ajouter la stra
 6. **Progression d’équipe** : collecte ciblée, messages de coordination, validation des préconditions et rituels du niveau 1 au niveau 8.
 7. **Reproduction et robustesse** : politique `fork`/`connect_nbr`, déconnexions, erreurs et événements limites.
 8. **Intégration** : compilation du binaire `client`, tests contre le serveur et vérification de la conformité au sujet.
+
+### Avancement
+
+- L’orchestration IA est séparée du point d’entrée dans `client/IA/PlayerAI`. L’étape 5 gère la prise de nourriture présente sur la case, l’exploration, la ré-observation après les actions et l’invalidation de la vision après un événement `deplacement`.
+- La collecte reste opportuniste : la stratégie ne sait pas mesurer précisément la faim avec le serveur actuel, dont la réponse `inventaire` ne contient que les ressources ramassées et omet la nourriture consommée/la vie restante.
+- L’étape 6 est commencée : au niveau 1, l’IA peut poser une linemate de son inventaire puis lancer le rituel solo, ou lancer directement le rituel si la linemate est déjà sur la case. Elle traite `ko` en réobservant et met à jour son niveau après le résultat.
+- Les niveaux suivants, qui nécessitent plusieurs joueurs, ainsi que la collecte ciblée, la coordination d’équipe et la reproduction restent à réaliser.
 
 ## 9. Plan de tests et critères d’acceptation
 
