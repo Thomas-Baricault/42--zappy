@@ -83,13 +83,20 @@ void Server::PushEvent(const std::string &aEvent)
 bool Server::Run()
 {
     int vWait = 0;
-    auto vResolution = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-        std::chrono::duration<double>(1.0 / mTime)
-    );
+    int vTimeUnit = mTime;
     auto vTime = std::chrono::steady_clock::now();
     while (Server::mRunning && tbaricault::sockets::tcp::Server<Client>::run(vWait))
     {
-        auto vDelta = std::chrono::steady_clock::now() - vTime;
+        auto vNow = std::chrono::steady_clock::now();
+        if (vTimeUnit != mTime)
+        {
+            vTimeUnit = mTime;
+            vTime = vNow;
+        }
+        auto vResolution = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+            std::chrono::duration<double>(1.0 / vTimeUnit)
+        );
+        auto vDelta = vNow - vTime;
         int vCount = static_cast<int>(vDelta / vResolution);
         if (vCount == 0)
         {

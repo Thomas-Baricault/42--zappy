@@ -24,9 +24,10 @@ interface SceneWorld {
 	tileMeshes: THREE.Mesh[];
 	offsetX: number;
 	offsetZ: number;
+	requestRender: () => void;
 }
 
-const resourceColors = [0x6ee7b7, 0x67e8f9, 0xc084fc, 0xfbbf24, 0xf472b6, 0x60a5fa, 0xf87171];
+const resourceColors = [0xef4444, 0x67e8f9, 0xc084fc, 0xfbbf24, 0xf472b6, 0x60a5fa, 0xf87171];
 
 function disposeGroup(group: THREE.Group) {
 	group.traverse((object) => {
@@ -108,8 +109,6 @@ export function TrantorScene({
 
 		const actors = new THREE.Group();
 		scene.add(actors);
-		const world: SceneWorld = {scene, camera, renderer, controls, actors, tileMeshes, offsetX, offsetZ};
-		worldRef.current = world;
 
 		const raycaster = new THREE.Raycaster();
 		const pointer = new THREE.Vector2();
@@ -135,6 +134,7 @@ export function TrantorScene({
 			if (!intersection)
 			{
 				onSelectTile(null);
+				scheduleRender();
 				return;
 			}
 			selectedTile = intersection.object as THREE.Mesh;
@@ -147,6 +147,7 @@ export function TrantorScene({
 				x: selectedTile.userData.gridX as number,
 				y: selectedTile.userData.gridY as number,
 			});
+			scheduleRender();
 		};
 		renderer.domElement.addEventListener('pointerdown', onPointerDown);
 		renderer.domElement.addEventListener('pointerup', onPointerUp);
@@ -157,34 +158,58 @@ export function TrantorScene({
 			camera.aspect = container.clientWidth / container.clientHeight;
 			camera.updateProjectionMatrix();
 			renderer.setSize(container.clientWidth, container.clientHeight);
+			scheduleRender();
 		};
 		window.addEventListener('resize', onResize);
 
-		let animationFrame = 0;
-		const animate = () => {
-			animationFrame = requestAnimationFrame(animate);
+		let animationFrame: number | null = null;
+		const scheduleRender = () => {
+			if (animationFrame === null)
+				animationFrame = requestAnimationFrame(renderFrame);
+		};
+		const renderFrame = () => {
+			animationFrame = null;
+			controls.update();
 			const now = Date.now();
+			let hasActiveBroadcast = false;
 			actors.children.forEach((actor) => {
 				if (actor.userData.broadcastTime === undefined)
 					return;
 				const age = now - (actor.userData.broadcastTime as number);
 				actor.visible = age < 4000;
+				hasActiveBroadcast ||= actor.visible;
 				const scale = 0.7 + Math.min(Math.max(age, 0), 3000) / 1800;
 				actor.scale.setScalar(scale);
 				const material = (actor as THREE.Mesh).material;
 				if (material instanceof THREE.MeshBasicMaterial)
 					material.opacity = Math.max(0, 1 - age / 4000);
 			});
-			controls.update();
 			renderer.render(scene, camera);
+			if (hasActiveBroadcast)
+				scheduleRender();
 		};
-		animate();
+		const world: SceneWorld = {
+			scene,
+			camera,
+			renderer,
+			controls,
+			actors,
+			tileMeshes,
+			offsetX,
+			offsetZ,
+			requestRender: scheduleRender,
+		};
+		worldRef.current = world;
+		controls.addEventListener('change', scheduleRender);
+		scheduleRender();
 
 		return () => {
-			cancelAnimationFrame(animationFrame);
+			if (animationFrame !== null)
+				cancelAnimationFrame(animationFrame);
 			window.removeEventListener('resize', onResize);
 			renderer.domElement.removeEventListener('pointerdown', onPointerDown);
 			renderer.domElement.removeEventListener('pointerup', onPointerUp);
+			controls.removeEventListener('change', scheduleRender);
 			controls.dispose();
 			disposeGroup(actors);
 			tileMeshes.forEach((tile) => {
@@ -210,18 +235,31 @@ export function TrantorScene({
 			Object.values(tile.resources).forEach((count, resourceIndex) => {
 				for (let index = 0; index < Math.min(count, 7); index++)
 				{
-					const geometry = resourceIndex === 0
-						? new THREE.IcosahedronGeometry(0.17, 0)
-						: new THREE.OctahedronGeometry(0.15, 0);
-					const material = new THREE.MeshLambertMaterial({color: resourceColors[resourceIndex]});
-					const resource = new THREE.Mesh(geometry, material);
-					const slot = resourceIndex * 7 + index;
-					resource.position.set(
-						tile.x - world.offsetX - 0.32 + (slot % 4) * 0.2,
-						0.19 + index * 0.04,
-						tile.y - world.offsetZ - 0.29 + Math.floor(slot / 4) * 0.2,
+					const position = {
+						x: tile.x - world.offsetX - 0.33 + resourceIndex * 0.11 +
+							(index % 2 === 0 ? -0.025 : 0.025),
+						y: 0.01,
+						z: tile.y - world.offsetZ - 0.39 + Math.floor(index / 2) * 0.06,
+					};
+					if (resourceIndex === 0)
+					{
+						const food = new THREE.Mesh(
+							new THREE.SphereGeometry(0.03, 5, 3),
+							new THREE.MeshLambertMaterial({color: resourceColors[resourceIndex]}),
+						);
+						food.position.set(position.x, position.y, position.z);
+						food.renderOrder = 1;
+						world.actors.add(food);
+						return;
+					}
+
+					const gem = new THREE.Mesh(
+						new THREE.OctahedronGeometry(0.03, 0),
+						new THREE.MeshLambertMaterial({color: resourceColors[resourceIndex]}),
 					);
-					world.actors.add(resource);
+					gem.position.set(position.x, position.y, position.z);
+					gem.renderOrder = 1;
+					world.actors.add(gem);
 				}
 			});
 		});
@@ -231,17 +269,27 @@ export function TrantorScene({
 			const color = new THREE.Color().setHSL(hue / 360, 0.78, 0.62);
 			const group = new THREE.Group();
 			const body = new THREE.Mesh(
-				new THREE.SphereGeometry(0.24, 8, 6),
+				new THREE.ConeGeometry(0.16, 0.38, 4),
 				new THREE.MeshLambertMaterial({color}),
 			);
-			body.position.y = 0.38;
+			body.position.y = 0.26;
+			body.renderOrder = 2;
 			group.add(body);
-			const marker = new THREE.Mesh(
-				new THREE.ConeGeometry(0.15, 0.36, 5),
+			const head = new THREE.Mesh(
+				new THREE.SphereGeometry(0.09, 5, 3),
+				new THREE.MeshLambertMaterial({color}),
+			);
+			head.position.y = 0.53;
+			head.renderOrder = 2;
+			group.add(head);
+			const directionMarker = new THREE.Mesh(
+				new THREE.ConeGeometry(0.055, 0.12, 4),
 				new THREE.MeshLambertMaterial({color: 0xf8fafc}),
 			);
-			marker.position.set(0, 0.39, -0.25);
-			group.add(marker);
+			directionMarker.rotation.x = -Math.PI / 2;
+			directionMarker.position.set(0, 0.25, -0.16);
+			directionMarker.renderOrder = 2;
+			group.add(directionMarker);
 			group.position.set(player.x - world.offsetX, 0, player.y - world.offsetZ);
 			group.rotation.y = -((player.direction - 1) * Math.PI) / 2;
 			world.actors.add(group);
@@ -253,6 +301,7 @@ export function TrantorScene({
 				new THREE.MeshLambertMaterial({color: egg.hatched ? 0x64748b : 0xfbbf24, wireframe: true}),
 			);
 			eggMesh.position.set(egg.x - world.offsetX, 0.25, egg.y - world.offsetZ);
+			eggMesh.renderOrder = 2;
 			world.actors.add(eggMesh);
 		});
 
@@ -266,9 +315,11 @@ export function TrantorScene({
 			);
 			sound.rotation.x = -Math.PI / 2;
 			sound.position.set(player.x - world.offsetX, 0.08, player.y - world.offsetZ);
+			sound.renderOrder = 2;
 			sound.userData.broadcastTime = broadcast.time;
 			world.actors.add(sound);
 		});
+		world.requestRender();
 	}, [tiles, players, eggs, broadcasts, teams]);
 
 	return <div ref={containerRef} className="absolute inset-0 h-full w-full bg-[#090d16]" />;

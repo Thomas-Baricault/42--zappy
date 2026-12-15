@@ -1,12 +1,17 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import type {FormEvent} from 'react';
 import {TrantorScene} from './components/TrantorScene';
-import {applyServerMessage, emptyGame, getTile} from './game';
+import {applyServerMessage, emptyGame, getTile, resourceNames} from './game';
+
+const resourceColors = ['#ef4444', '#67e8f9', '#c084fc', '#fbbf24', '#f472b6', '#60a5fa', '#f87171'];
+const toolbarButtonClass = 'rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-300 transition-all duration-150 active:scale-105 active:border-red-500 active:duration-75 disabled:cursor-not-allowed disabled:opacity-40';
 
 export function App() {
 	const [selectedTile, setSelectedTile] = useState<{x: number; y: number} | null>(null);
 	const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
 	const [game, setGame] = useState(emptyGame);
+	const [hoveredToolbarAction, setHoveredToolbarAction] = useState<'refresh' | 'speed' | null>(null);
+	const [pressedToolbarAction, setPressedToolbarAction] = useState<'refresh' | 'speed' | null>(null);
 	const [status, setStatus] = useState('Waiting for native server connection...');
 	const [connected, setConnected] = useState(false);
 	const [timeValue, setTimeValue] = useState('1');
@@ -81,6 +86,13 @@ export function App() {
 			sendMonitorCommand(`sst ${timeUnit}`);
 	};
 
+	const toolbarButtonStyle = (action: 'refresh' | 'speed') => ({
+		borderColor: pressedToolbarAction === action ? '#ef4444' :
+			hoveredToolbarAction === action ? '#6ee7b7' : undefined,
+		transform: hoveredToolbarAction === action ? 'scale(1.05)' : undefined,
+		transition: 'transform 150ms ease, border-color 100ms ease',
+	});
+
 	return (
 		<div className="relative h-screen w-screen overflow-hidden bg-slate-950 font-sans text-slate-100">
 			<TrantorScene
@@ -100,15 +112,65 @@ export function App() {
 					<p className="text-xs text-slate-400">{game.width} × {game.height} · {Object.keys(game.players).length} players · {game.timeUnit === null ? 'time —' : `1/${game.timeUnit}s`}</p>
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
-					<button className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40" type="button" onClick={refreshWorld} disabled={!connected}>Refresh world</button>
+					<button
+						className={toolbarButtonClass}
+						style={toolbarButtonStyle('refresh')}
+						type="button"
+						onMouseEnter={() => setHoveredToolbarAction('refresh')}
+						onMouseLeave={() => {
+							setHoveredToolbarAction(null);
+							setPressedToolbarAction(null);
+						}}
+						onMouseDown={() => setPressedToolbarAction('refresh')}
+						onMouseUp={() => setPressedToolbarAction(null)}
+						onClick={refreshWorld}
+						disabled={!connected}
+					>Refresh world</button>
 					<form className="flex items-center gap-2" onSubmit={updateTime}>
 						<label className="sr-only" htmlFor="server-time">Time unit</label>
 						<input id="server-time" className="w-20 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none focus:border-emerald-400" type="number" min="1" step="1" value={timeValue} onChange={(event) => setTimeValue(event.target.value)} aria-label="Time unit" />
-						<button className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40" type="submit" disabled={!connected}>Set speed</button>
+						<button
+							className={toolbarButtonClass}
+							style={toolbarButtonStyle('speed')}
+							type="submit"
+							onMouseEnter={() => setHoveredToolbarAction('speed')}
+							onMouseLeave={() => {
+								setHoveredToolbarAction(null);
+								setPressedToolbarAction(null);
+							}}
+							onMouseDown={() => setPressedToolbarAction('speed')}
+							onMouseUp={() => setPressedToolbarAction(null)}
+							disabled={!connected}
+						>Set speed</button>
 					</form>
 				</div>
 				<p className="w-full text-xs text-slate-400 sm:w-auto"><span className={`mr-2 inline-block h-2 w-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`} />{status}</p>
 			</header>
+
+			<section aria-label="Map legend" className="pointer-events-none absolute bottom-4 left-4 z-10 w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-slate-700/70 bg-slate-950/90 p-3 shadow-xl backdrop-blur">
+				<h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Map legend</h2>
+				<ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-slate-300 sm:grid-cols-4">
+					{resourceNames.map((name, index) =>
+						<li className="flex items-center gap-2 capitalize" key={name}>
+							<svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
+								{index === 0 ?
+									<>
+										<circle cx="12" cy="14" r="8" fill={resourceColors[index]} />
+										<path d="M12 6 9 3l3 1 3-2-1 4 3 2-4 .2L12 6Z" fill="#4ade80" />
+									</> :
+									<polygon points="12,2 21,9 17,21 7,21 3,9" fill={resourceColors[index]} />}
+							</svg>
+							{name}
+						</li>,
+					)}
+					<li className="flex items-center gap-2">
+						<svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
+							<path d="M12 2 22 21H2Z" fill="#34d399" />
+						</svg>
+						Player · team color
+					</li>
+				</ul>
+			</section>
 
 			<aside className="absolute bottom-4 right-4 top-28 z-10 flex w-72 flex-col gap-3 overflow-y-auto rounded-xl border border-slate-700/70 bg-slate-950/90 p-4 shadow-xl backdrop-blur">
 				{game.winner && <div className="rounded-lg border border-amber-400/40 bg-amber-300/10 p-3 text-sm font-bold text-amber-200">🏆 Winner: {game.winner}</div>}
