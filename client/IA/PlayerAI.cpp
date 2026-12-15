@@ -1,10 +1,21 @@
 #include "PlayerAI.hpp"
 
-#include <chrono>
+#include <array>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+
+
+static constexpr std::array<std::array<int, static_cast<std::size_t>(Resource::Count)>, 7> ElevationRequirements{{
+    {0, 1, 0, 0, 0, 0, 0},
+    {0, 1, 1, 1, 0, 0, 0},
+    {0, 2, 0, 1, 0, 2, 0},
+    {0, 1, 1, 2, 0, 1, 0},
+    {0, 1, 2, 1, 3, 0, 0},
+    {0, 1, 2, 3, 0, 1, 0},
+    {0, 2, 2, 2, 2, 2, 1},
+}};
 
 
 PlayerAI::PlayerAI(ClientProtocol &aProtocol) : mProtocol(aProtocol), mLevel(1), mStepsSinceTurn(0), mAlive(true)
@@ -23,7 +34,7 @@ void PlayerAI::Run()
     {
         if (mProtocol.GetPendingCommandCount() > 0)
         {
-            const ProtocolMessage vMessage = mProtocol.ReceiveMessage(std::chrono::seconds(30));
+            const ProtocolMessage vMessage = mProtocol.ReceiveMessage(mProtocol.GetPendingCommandTimeout());
             mAlive = ProcessMessage(vMessage);
             continue;
         }
@@ -38,7 +49,7 @@ static int ParseIncantationLevel(const std::string &aLine)
 {
     constexpr const char *vPrefix = "niveau actuel :";
     if (!aLine.starts_with(vPrefix))
-        throw std::runtime_error("Invalid incantation result from server.");
+        throw std::runtime_error("Invalid incantation result from server");
 
     std::istringstream vStream(aLine.substr(std::char_traits<char>::length(vPrefix)));
     int vLevel = 0;
@@ -130,6 +141,22 @@ void PlayerAI::ChooseAction()
         mProtocol.SendCommand("pose linemate");
         mProtocol.SendCommand("voir");
         return;
+    }
+
+    if (mLevel >= 2 && mLevel <= 7)
+    {
+        const auto &vRequirements = ElevationRequirements[static_cast<std::size_t>(mLevel - 1)];
+        for (std::size_t vResource = static_cast<std::size_t>(Resource::Linemate); vResource < vRequirements.size(); ++vResource)
+        {
+            if (mPlayerState.mInventory[vResource] >= vRequirements[vResource] || vCurrentTile.mResources[vResource] == 0)
+                continue;
+
+            const std::string vCommand = "prend " + std::string(PlayerState::GetResourceName(static_cast<Resource>(vResource)));
+            mProtocol.SendCommand(vCommand);
+            mProtocol.SendCommand("inventaire");
+            mProtocol.SendCommand("voir");
+            return;
+        }
     }
 
     if (mStepsSinceTurn >= 5)

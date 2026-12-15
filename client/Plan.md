@@ -169,8 +169,10 @@ L’ordre ci-dessous permet de vérifier chaque couche avant d’ajouter la stra
 
 - L’orchestration IA est séparée du point d’entrée dans `client/IA/PlayerAI`. L’étape 5 gère la prise de nourriture présente sur la case, l’exploration, la ré-observation après les actions et l’invalidation de la vision après un événement `deplacement`.
 - La collecte reste opportuniste : la stratégie ne sait pas mesurer précisément la faim avec le serveur actuel, dont la réponse `inventaire` ne contient que les ressources ramassées et omet la nourriture consommée/la vie restante.
-- L’étape 6 est commencée : au niveau 1, l’IA peut poser une linemate de son inventaire puis lancer le rituel solo, ou lancer directement le rituel si la linemate est déjà sur la case. Elle traite `ko` en réobservant et met à jour son niveau après le résultat.
-- Les niveaux suivants, qui nécessitent plusieurs joueurs, ainsi que la collecte ciblée, la coordination d’équipe et la reproduction restent à réaliser.
+- L’étape 6 est commencée : au niveau 1, l’IA peut poser une linemate de son inventaire puis lancer le rituel solo, ou lancer directement le rituel si la linemate est déjà sur la case. Aux niveaux 2 à 7, elle commence à collecter les pierres de l’élévation suivante selon les quantités requises.
+- Les délais de réception sont adaptés aux commandes longues : l’incantation peut durer jusqu’à 300 secondes lorsque `t=1`, et `fork` jusqu’à 42 secondes.
+- Les niveaux suivants nécessitent encore la mise en commun des pierres au même endroit et la coordination de joueurs de même niveau; l’IA ne réalise pas encore ce rassemblement ni leur rituel. La reproduction reste à réaliser.
+- Le calcul de vision du serveur a été corrigé dans `server/game/Trantorian.cpp` : les cases sont maintenant centrées sur la position du joueur plutôt que sur l’origine de la carte. Cette modification hors de `client/` est nécessaire pour que la collecte vise la vraie case courante.
 
 ## 9. Plan de tests et critères d’acceptation
 
