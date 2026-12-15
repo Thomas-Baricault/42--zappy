@@ -20,6 +20,20 @@ std::size_t ClientProtocol::GetPendingCommandCount() const noexcept
     return mPendingCommands.size();
 }
 
+std::chrono::milliseconds ClientProtocol::GetPendingCommandTimeout() const
+{
+    if (mPendingCommands.empty())
+        throw std::logic_error("There is no pending command to receive a response for.");
+
+    const PendingCommand &vPendingCommand = mPendingCommands.front();
+    if (vPendingCommand.mCommand == "incantation")
+        return std::chrono::minutes(6);
+    if (vPendingCommand.mCommand == "fork")
+        return std::chrono::minutes(1);
+
+    return std::chrono::seconds(30);
+}
+
 void ClientProtocol::SendCommand(const std::string &aCommand)
 {
     if (aCommand.empty() || aCommand.find_first_of("\r\n") != std::string::npos)

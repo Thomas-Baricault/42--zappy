@@ -33,6 +33,15 @@ static std::size_t ParseResource(const std::string &aName)
     throw std::runtime_error("Unknown resource '" + aName + "' in server response");
 }
 
+const char *PlayerState::GetResourceName(Resource aResource)
+{
+    const std::size_t vIndex = static_cast<std::size_t>(aResource);
+    if (vIndex >= ResourceNames.size())
+        throw std::out_of_range("Invalid resource value");
+
+    return ResourceNames[vIndex];
+}
+
 int PlayerState::ParseAvailableConnections(const std::string &aLine)
 {
     int vAvailableConnections = 0;

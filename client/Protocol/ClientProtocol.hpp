@@ -33,6 +33,7 @@ class ClientProtocol
 
         bool CanSendCommand() const noexcept;
         std::size_t GetPendingCommandCount() const noexcept;
+        std::chrono::milliseconds GetPendingCommandTimeout() const;
 
         void SendCommand(const std::string &aCommand);
         ProtocolMessage ReceiveMessage(std::chrono::milliseconds aTimeout);

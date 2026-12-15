@@ -10,6 +10,7 @@ set(TARGETS
 
 set(SRC
     main
+    IA/PlayerAI
     Parameters/ArgumentsParser
     Network/TcpConnection
     Protocol/LineReader
