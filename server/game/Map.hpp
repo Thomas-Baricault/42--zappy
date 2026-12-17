@@ -19,6 +19,7 @@ class Map final
 
         static int Bct(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Mct(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Mrz(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Msz(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
         Map() noexcept = default;

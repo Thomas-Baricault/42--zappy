@@ -39,6 +39,7 @@ class Command final
         static const Command &Eht();
         static const Command &Enw();
         static const Command &Mct();
+        static const Command &Mrz();
         static const Command &Msz();
         static const Command &Pbc();
         static const Command &Pdi();
