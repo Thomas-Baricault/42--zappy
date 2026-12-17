@@ -18,6 +18,7 @@ tbaricault::cli::Command &Client::AiCli()
         .add(Command::Advance().GetCommand())
         .add(Command::Broadcast().GetCommand())
         .add(Command::ConnectNbr().GetCommand())
+        .add(Command::TeamStatus().GetCommand())
         .add(Command::Drop().GetCommand())
         .add(Command::Fork().GetCommand())
         .add(Command::Incantation().GetCommand())
@@ -26,6 +27,7 @@ tbaricault::cli::Command &Client::AiCli()
         .add(Command::Left().GetCommand())
         .add(Command::Right().GetCommand())
         .add(Command::See().GetCommand())
+        .add(Command::SurvivalStatus().GetCommand())
         .add(Command::Take().GetCommand());
     return vCli;
 }

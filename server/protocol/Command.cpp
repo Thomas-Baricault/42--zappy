@@ -14,6 +14,7 @@ const std::unordered_map<std::string, const Command *> &Command::All()
             &Command::Advance(),
             &Command::Broadcast(),
             &Command::ConnectNbr(),
+            &Command::TeamStatus(),
             &Command::Drop(),
             &Command::Fork(),
             &Command::ForkEnd(),
@@ -24,6 +25,7 @@ const std::unordered_map<std::string, const Command *> &Command::All()
             &Command::Left(),
             &Command::Right(),
             &Command::See(),
+            &Command::SurvivalStatus(),
             &Command::Take(),
             &Command::Bct(),
             &Command::Ebo(),
@@ -91,6 +93,17 @@ const Command &Command::ConnectNbr()
         tbaricault::cli::Command(false)
             .setCallback(Trantorian::ConnectNbr)
             .setName("connect_nbr"),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::TeamStatus()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Team::Status)
+            .setName("team_status"),
         0
     );
     return vInstance;
@@ -204,6 +217,17 @@ const Command &Command::See()
             .setCallback(Trantorian::See)
             .setName("voir"),
         7
+    );
+    return vInstance;
+}
+
+const Command &Command::SurvivalStatus()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Trantorian::SurvivalStatus)
+            .setName("survival_status"),
+        0
     );
     return vInstance;
 }

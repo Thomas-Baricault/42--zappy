@@ -20,6 +20,7 @@ class Team final
         int mLimit;
         std::set<int> mEggs;
         std::set<int> mTrantorians;
+        std::set<int> mForkReservations;
         int mVictoryPoints = 0;
 
     public :
@@ -29,6 +30,7 @@ class Team final
         static void CheckWin();
 
         static int Tna(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int Status(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
         Team() = delete;
         Team(const Team &) = delete;
@@ -44,8 +46,11 @@ class Team final
 
         const std::string &GetName() const noexcept;
         int GetFree() const noexcept;
+        std::string GetStatus() const;
 
         Trantorian &GetTrantorian() const;
+        bool ReserveFork(int aTrantorianId);
+        bool CompleteFork(int aTrantorianId) noexcept;
 
         void Register(Egg &aEgg);
         void Register(Trantorian &aTrantorian);

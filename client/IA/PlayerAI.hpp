@@ -1,5 +1,10 @@
 #pragma once
 
+#include <array>
+#include <deque>
+#include <string>
+#include <unordered_map>
+
 #include "../Protocol/ClientProtocol.hpp"
 #include "../Protocol/PlayerState.hpp"
 
@@ -9,15 +14,39 @@ class PlayerAI
     private :
         bool ProcessMessage(const ProtocolMessage &aMessage);
         void ChooseAction();
+        bool FindVisibleResource(Resource aResource, int &aDepth, int &aLateral) const;
+        void PlanTravel(int aDepth, int aLateral);
+        bool HasRequiredInventory(const std::array<int, static_cast<std::size_t>(Resource::Count)> &aRequirements) const;
+        void AnnounceReady();
+        void ProcessBroadcast(const std::string &aLine);
 
         ClientProtocol &mProtocol;
+        std::string mTeamName;
+        std::string mClientId;
         PlayerState mPlayerState;
+        std::deque<std::string> mPlannedActions;
+        std::unordered_map<std::string, int> mReadyPeerIds;
+        std::string mRendezvousPeerId;
         int mLevel;
         int mStepsSinceTurn;
+        int mAnnouncedLevel;
+        int mStepsSinceReadyBroadcast;
+        int mGatherWaitScans;
+        int mTeamStatusObservation;
+        int mLifeStatusObservation;
+        int mRendezvousDirection;
+        int mRendezvousWaitScans;
+        int mObservationCount;
         bool mAlive;
+        bool mRitualFailed;
+        bool mTurnLeftNext;
+        bool mRendezvousLeader;
+        bool mTeamStatusNeedsRefresh;
+        bool mLifeStatusNeedsRefresh;
+        bool mSurvivalMode;
 
     public :
-        explicit PlayerAI(ClientProtocol &aProtocol);
+        PlayerAI(ClientProtocol &aProtocol, const std::string &aTeamName);
 
         void Run();
 };

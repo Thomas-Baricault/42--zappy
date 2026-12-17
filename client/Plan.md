@@ -10,7 +10,7 @@ Le client contrôle un joueur, se connecte au serveur Zappy, interprète ses ré
 
 ## 2. État de départ et conventions du dépôt
 
-- `client/main.cpp` analyse les arguments, établit la connexion et termine le handshake. La boucle de décision et la stratégie du joueur sont isolées dans `client/IA/PlayerAI`; elles demandent l’inventaire, la vision et le nombre de connexions disponibles.
+- `client/main.cpp` analyse les arguments, établit la connexion et termine le handshake. La boucle de décision et la stratégie du joueur sont isolées dans `client/IA/PlayerAI`; elles demandent l'inventaire, la vision, le nombre de connexions disponibles et les états de survie/équipe.
 - `client/Protocol/` contient le transport TCP, le lecteur de lignes, le handshake, le suivi des commandes en attente et les parseurs de l’état initial du joueur.
 - Le client est configuré en C++23 dans `client/CMakeLists.txt`. `make -C client` construit le binaire `client`, et le Makefile racine possède aussi une cible `client`.
 - Les futurs fichiers doivent rester dans `client/`, à côté des fichiers qui leur correspondent. Ne pas introduire d’arborescence distincte `src/`/`include/`.
@@ -70,6 +70,13 @@ Toutes les commandes sont envoyées sous forme d’une ligne terminée par `\n`.
 | Commencer une incantation | `incantation` | 300/t | `élévation en cours`, puis niveau atteint |
 | Créer un œuf | `fork` | 42/t | `ok` |
 | Connaître les connexions disponibles | `connect_nbr` | 0/t | nombre |
+
+### Extensions privées utilisées par l'IA et son serveur
+
+Ces commandes ne font pas partie du protocole standard du sujet ; elles sont implémentées conjointement dans ce dépôt pour éviter des décisions fondées sur des estimations incomplètes :
+
+- `team_status` renvoie joueurs, œufs, forks réservés et connexions libres, dans cet ordre. Le serveur réserve atomiquement un seul fork par équipe et le statut permet à l'IA de plafonner la population visée à six joueurs.
+- `survival_status` renvoie les unités de vie restantes du joueur. L'IA actualise cette valeur au démarrage, après les actions longues ou la prise de nourriture, et périodiquement pendant l'exploration.
 
 Réponses et événements à reconnaître, au minimum :
 
@@ -168,22 +175,27 @@ L’ordre ci-dessous permet de vérifier chaque couche avant d’ajouter la stra
 ### Avancement
 
 - L’orchestration IA est séparée du point d’entrée dans `client/IA/PlayerAI`. L’étape 5 gère la prise de nourriture présente sur la case, l’exploration, la ré-observation après les actions et l’invalidation de la vision après un événement `deplacement`.
-- La collecte reste opportuniste : la stratégie ne sait pas mesurer précisément la faim avec le serveur actuel, dont la réponse `inventaire` ne contient que les ressources ramassées et omet la nourriture consommée/la vie restante.
-- L’étape 6 est commencée : au niveau 1, l’IA peut poser une linemate de son inventaire puis lancer le rituel solo, ou lancer directement le rituel si la linemate est déjà sur la case. Aux niveaux 2 à 7, elle commence à collecter les pierres de l’élévation suivante selon les quantités requises.
+- La survie passe avant la progression : l'IA priorise la nourriture visible et, lorsqu'il lui reste l'équivalent de quatre unités de nourriture ou moins, suspend collecte de pierres, rassemblement et forks pour explorer à la recherche de nourriture. La vie est lue depuis l'extension serveur `survival_status`, car `inventaire` ne représente que les objets ramassés.
+- L’étape 6 est commencée : l’IA vise les ressources nécessaires au prochain rituel jusque dans son champ de vision, planifie les rotations et déplacements vers la case observée, puis les ramasse. À partir du niveau 2, elle annonce périodiquement son équipe, son niveau et un identifiant temporaire. Les joueurs prêts choisissent un meneur déterministe; les autres suivent ses directions sonores, avec rafraîchissement après chaque déplacement. Les identifiants READY ne comptent que lorsqu’ils sont récents et que le joueur est sur la même case. Le rituel solo de niveau 1 reste pris en charge.
 - Les délais de réception sont adaptés aux commandes longues : l’incantation peut durer jusqu’à 300 secondes lorsque `t=1`, et `fork` jusqu’à 42 secondes.
-- Les niveaux suivants nécessitent encore la mise en commun des pierres au même endroit et la coordination de joueurs de même niveau; l’IA ne réalise pas encore ce rassemblement ni leur rituel. La reproduction reste à réaliser.
+- L’annonce READY ne contient pas de coordonnées, mais les clients utilisent maintenant la direction sonore du broadcast pour converger vers un joueur prêt choisi comme point de ralliement. La direction est rafraîchie par de nouveaux signaux et les annonces de présence expirent; la convergence reste opportuniste et peut reprendre l’exploration si le signal s’interrompt.
+- La reproduction automatique est activée lorsque les connexions initiales sont épuisées et que joueurs, œufs et forks réservés restent sous l'objectif de six. Un seul œuf ou fork peut être en cours par équipe ; après un fork, l'IA rafraîchit l'état et attend qu'un joueur éclos se connecte avant d'en demander un autre.
+- Les œufs sont enregistrés auprès de leur équipe dès leur création, retirés à l'éclosion ou à la destruction, et peuvent effectivement fournir une place de connexion à leur éclosion. Un test d'intégration couvre le fork, l'éclosion et le handshake du nouveau joueur.
+- Le calcul de direction des broadcasts côté serveur tient maintenant compte de l’orientation du destinataire et du plus court chemin torique, conformément au sujet; le test réel vérifie les huit secteurs, plusieurs orientations et le rebouclage.
 - Le calcul de vision du serveur a été corrigé dans `server/game/Trantorian.cpp` : les cases sont maintenant centrées sur la position du joueur plutôt que sur l’origine de la carte. Cette modification hors de `client/` est nécessaire pour que la collecte vise la vraie case courante.
 
 ## 9. Plan de tests et critères d’acceptation
 
 ### Tests ciblés
 
+Lancer les tests d’intégration client avec `make -C client test` et les tests TCP contre le serveur réel avec `make -C server test`.
+
 - Arguments : paramètres requis absents, port invalide, équipe/hôte, hôte par défaut et aide/usage si elle est implémentée.
 - Handshake : ordre correct, refus d’équipe ou absence de place, fermeture pendant la négociation, dimensions invalides.
 - TCP et protocole : une réponse découpée sur plusieurs lectures, plusieurs lignes reçues ensemble, lignes mal formées, événements intercalés, réponses dans l’ordre serveur et limite exacte de 10 commandes en attente.
 - Parseurs : inventaire avec toutes les ressources, cases vides/multiples de `voir`, niveau, valeur `connect_nbr`, broadcast et déplacement.
-- Stratégie : nourriture prioritaire en cas de risque, collecte selon le rituel courant, `ko` sans faux succès, changement de niveau, expulsion, famine/mort, progression des rituels et coordination via le jeu seulement.
-- Intégration : lancement de plusieurs clients d’une équipe, reproduction/connexion d’un nouveau joueur, comportements à différents niveaux et gestion propre de l’arrêt/déconnexion.
+- Stratégie : priorité de survie à faible réserve, collecte selon le rituel courant, `ko` sans faux succès, changement de niveau, expulsion, famine/mort, progression des rituels et coordination via le jeu seulement.
+- Intégration : lancement de plusieurs clients d’une équipe, réservation concurrente de fork, éclosion/connexion d’un nouveau joueur, statuts de population et de vie, comportements à différents niveaux et gestion propre de l’arrêt/déconnexion.
 
 ### Acceptation
 
