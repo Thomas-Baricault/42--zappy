@@ -1,7 +1,10 @@
 #include "PlayerAI.hpp"
 
 #include <array>
+#include <charconv>
+#include <cstdlib>
 #include <iostream>
+#include <random>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -17,8 +20,17 @@ static constexpr std::array<std::array<int, static_cast<std::size_t>(Resource::C
     {0, 2, 2, 2, 2, 2, 1},
 }};
 
+static constexpr std::array<int, 7> ElevationPlayers{1, 2, 2, 4, 4, 6, 6};
+static constexpr int SurvivalPriorityThreshold = 4 * 126;
 
-PlayerAI::PlayerAI(ClientProtocol &aProtocol) : mProtocol(aProtocol), mLevel(1), mStepsSinceTurn(0), mAlive(true)
+static std::string CreateClientId()
+{
+    static std::random_device vRandom;
+    return std::to_string(vRandom()) + std::to_string(vRandom());
+}
+
+
+PlayerAI::PlayerAI(ClientProtocol &aProtocol, const std::string &aTeamName) : mProtocol(aProtocol), mTeamName(aTeamName), mClientId(CreateClientId()), mLevel(1), mStepsSinceTurn(0), mAnnouncedLevel(0), mStepsSinceReadyBroadcast(0), mGatherWaitScans(0), mTeamStatusObservation(0), mLifeStatusObservation(0), mRendezvousDirection(-1), mRendezvousWaitScans(0), mObservationCount(0), mAlive(true), mRitualFailed(false), mTurnLeftNext(false), mRendezvousLeader(false), mTeamStatusNeedsRefresh(false), mLifeStatusNeedsRefresh(false), mSurvivalMode(false)
 {
     return;
 }
@@ -29,6 +41,8 @@ void PlayerAI::Run()
     mProtocol.SendCommand("inventaire");
     mProtocol.SendCommand("voir");
     mProtocol.SendCommand("connect_nbr");
+    mProtocol.SendCommand("team_status");
+    mProtocol.SendCommand("survival_status");
 
     while (mAlive)
     {
@@ -71,6 +85,7 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
     if (aMessage.mType == ProtocolMessage::Type::Broadcast)
     {
         std::cout << "Broadcast : " << aMessage.mLine << std::endl;
+        ProcessBroadcast(aMessage.mLine);
         return true;
     }
 
@@ -78,16 +93,48 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
     {
         std::cout << "Movement : " << aMessage.mLine << std::endl;
         mPlayerState.mVision.clear();
+        mPlannedActions.clear();
+        mReadyPeerIds.clear();
+        mRendezvousPeerId.clear();
+        mRendezvousDirection = -1;
+        mRendezvousWaitScans = 0;
+        mRendezvousLeader = false;
+        mStepsSinceTurn = 0;
+        mGatherWaitScans = 0;
+        mRitualFailed = false;
         return true;
     }
 
     std::cout << aMessage.mCommand << " : " << aMessage.mLine << std::endl;
     if (aMessage.mCommand == "connect_nbr")
         mPlayerState.mAvailableConnections = PlayerState::ParseAvailableConnections(aMessage.mLine);
+    else if (aMessage.mCommand == "team_status")
+    {
+        mPlayerState.mTeamPopulation = PlayerState::ParseTeamPopulation(aMessage.mLine);
+        mPlayerState.mAvailableConnections = mPlayerState.mTeamPopulation.mFreeConnections;
+        mTeamStatusObservation = mObservationCount;
+        mTeamStatusNeedsRefresh = false;
+    }
+    else if (aMessage.mCommand == "survival_status")
+    {
+        mPlayerState.mLifeUnits = PlayerState::ParseLifeUnits(aMessage.mLine);
+        mLifeStatusObservation = mObservationCount;
+        mLifeStatusNeedsRefresh = false;
+    }
     else if (aMessage.mCommand == "inventaire")
         mPlayerState.mInventory = PlayerState::ParseInventory(aMessage.mLine);
     else if (aMessage.mCommand == "voir")
+    {
         mPlayerState.mVision = PlayerState::ParseVision(aMessage.mLine);
+        ++mObservationCount;
+        for (auto vPeer = mReadyPeerIds.begin(); vPeer != mReadyPeerIds.end();)
+        {
+            if (mObservationCount - vPeer->second > 8)
+                vPeer = mReadyPeerIds.erase(vPeer);
+            else
+                ++vPeer;
+        }
+    }
     else if (aMessage.mCommand == "pose linemate" && aMessage.mLine == "ok")
     {
         int &vLinemate = mPlayerState.mInventory[static_cast<std::size_t>(Resource::Linemate)];
@@ -95,14 +142,62 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
             throw std::runtime_error("Server confirmed placing a linemate that is not in the local inventory");
         --vLinemate;
     }
+    else if (aMessage.mCommand.starts_with("pose ") && aMessage.mLine == "ok")
+    {
+        for (std::size_t vResource = static_cast<std::size_t>(Resource::Deraumere); vResource < mPlayerState.mInventory.size(); ++vResource)
+        {
+            if (aMessage.mCommand != "pose " + std::string(PlayerState::GetResourceName(static_cast<Resource>(vResource))))
+                continue;
+            int &vCount = mPlayerState.mInventory[vResource];
+            if (vCount == 0)
+                throw std::runtime_error("Server confirmed placing a resource that is not in the local inventory");
+            --vCount;
+            break;
+        }
+    }
+    else if (aMessage.mCommand == "prend nourriture" && aMessage.mLine == "ok")
+        mLifeStatusNeedsRefresh = true;
+    else if (aMessage.mCommand == "avance" && aMessage.mLine == "ok")
+    {
+        mRitualFailed = false;
+        mReadyPeerIds.clear();
+        mGatherWaitScans = 0;
+        mRendezvousDirection = -1;
+        ++mStepsSinceReadyBroadcast;
+    }
+    else if ((aMessage.mCommand == "gauche" || aMessage.mCommand == "droite") && aMessage.mLine == "ok")
+        mRendezvousDirection = -1;
+    else if (aMessage.mCommand == "fork")
+    {
+        if (aMessage.mLine != "ok" && aMessage.mLine != "ko")
+            throw std::runtime_error("Unexpected fork response from server");
+        mTeamStatusNeedsRefresh = true;
+        mLifeStatusNeedsRefresh = true;
+    }
     else if (aMessage.mCommand == "incantation")
     {
+        if (aMessage.mLine != "elevation en cours")
+            mLifeStatusNeedsRefresh = true;
+
         if (aMessage.mLine == "ko")
+        {
+            mRitualFailed = true;
             mPlayerState.mVision.clear();
+        }
         else if (aMessage.mLine.starts_with("niveau actuel :"))
         {
             mLevel = ParseIncantationLevel(aMessage.mLine);
             mPlayerState.mVision.clear();
+            mPlannedActions.clear();
+            mReadyPeerIds.clear();
+            mRendezvousPeerId.clear();
+            mRendezvousDirection = -1;
+            mRitualFailed = false;
+            mAnnouncedLevel = 0;
+            mStepsSinceReadyBroadcast = 0;
+            mGatherWaitScans = 0;
+            mRendezvousWaitScans = 0;
+            mRendezvousLeader = false;
             std::cout << "Reached level " << mLevel << std::endl;
         }
         else if (aMessage.mLine != "elevation en cours")
@@ -121,36 +216,76 @@ void PlayerAI::ChooseAction()
     }
 
     const TileContents &vCurrentTile = mPlayerState.mVision.front();
+    const bool vSurvivalPriority = mPlayerState.mLifeUnits <= SurvivalPriorityThreshold;
+    if (vSurvivalPriority != mSurvivalMode)
+    {
+        mSurvivalMode = vSurvivalPriority;
+        if (mSurvivalMode)
+        {
+            mPlannedActions.clear();
+            mReadyPeerIds.clear();
+            mRendezvousPeerId.clear();
+            mRendezvousDirection = -1;
+            mRendezvousWaitScans = 0;
+            mRendezvousLeader = false;
+        }
+    }
+
     const std::size_t vFoodIndex = static_cast<std::size_t>(Resource::Food);
-    const std::size_t vLinemateIndex = static_cast<std::size_t>(Resource::Linemate);
     if (vCurrentTile.mResources[vFoodIndex] > 0)
     {
+        mPlannedActions.clear();
         mProtocol.SendCommand("prend nourriture");
         mProtocol.SendCommand("voir");
         return;
     }
 
-    if (mLevel == 1 && vCurrentTile.mResources[vLinemateIndex] > 0)
+    if (mLifeStatusNeedsRefresh || mObservationCount - mLifeStatusObservation >= 4)
     {
-        mProtocol.SendCommand("incantation");
+        mProtocol.SendCommand("survival_status");
         return;
     }
 
-    if (mLevel == 1 && mPlayerState.mInventory[vLinemateIndex] > 0)
+    static constexpr std::array<int, static_cast<std::size_t>(Resource::Count)> NoRequirements{};
+    const auto &vRequirements = mLevel <= 7 ? ElevationRequirements[static_cast<std::size_t>(mLevel - 1)] : NoRequirements;
+    const int vRequiredPlayers = mLevel <= 7 ? ElevationPlayers[static_cast<std::size_t>(mLevel - 1)] : 0;
+    const bool vPlayersPresent = mLevel < 8 && vCurrentTile.mPlayers + 1 >= vRequiredPlayers;
+    const bool vPeersReady = mLevel == 1 || mLevel >= 8 || mReadyPeerIds.size() >= static_cast<std::size_t>(vRequiredPlayers - 1);
+    const bool vGroupPresent = vPlayersPresent && vPeersReady;
+    if (vGroupPresent)
+        mGatherWaitScans = 0;
+    if (vGroupPresent && !mRitualFailed && !vSurvivalPriority)
     {
-        mProtocol.SendCommand("pose linemate");
-        mProtocol.SendCommand("voir");
-        return;
+        for (std::size_t vResource = static_cast<std::size_t>(Resource::Linemate); vResource < vRequirements.size(); ++vResource)
+        {
+            if (vCurrentTile.mResources[vResource] >= vRequirements[vResource] || mPlayerState.mInventory[vResource] == 0)
+                continue;
+
+            const std::string vCommand = "pose " + std::string(PlayerState::GetResourceName(static_cast<Resource>(vResource)));
+            mProtocol.SendCommand(vCommand);
+            mProtocol.SendCommand("voir");
+            return;
+        }
+
+        bool vHasRitualResources = true;
+        for (std::size_t vResource = static_cast<std::size_t>(Resource::Linemate); vResource < vRequirements.size(); ++vResource)
+            if (vCurrentTile.mResources[vResource] < vRequirements[vResource])
+                vHasRitualResources = false;
+        if (vHasRitualResources)
+        {
+            mProtocol.SendCommand("incantation");
+            return;
+        }
     }
 
-    if (mLevel >= 2 && mLevel <= 7)
+    if (!vPlayersPresent && !vSurvivalPriority)
     {
-        const auto &vRequirements = ElevationRequirements[static_cast<std::size_t>(mLevel - 1)];
         for (std::size_t vResource = static_cast<std::size_t>(Resource::Linemate); vResource < vRequirements.size(); ++vResource)
         {
             if (mPlayerState.mInventory[vResource] >= vRequirements[vResource] || vCurrentTile.mResources[vResource] == 0)
                 continue;
 
+            mPlannedActions.clear();
             const std::string vCommand = "prend " + std::string(PlayerState::GetResourceName(static_cast<Resource>(vResource)));
             mProtocol.SendCommand(vCommand);
             mProtocol.SendCommand("inventaire");
@@ -159,9 +294,133 @@ void PlayerAI::ChooseAction()
         }
     }
 
+    if (!vSurvivalPriority && mRendezvousLeader && HasRequiredInventory(vRequirements) && !vGroupPresent)
+    {
+        if (mRendezvousWaitScans >= 20)
+        {
+            mRendezvousLeader = false;
+            mRendezvousWaitScans = 0;
+        }
+        else if (mGatherWaitScans >= 3)
+        {
+            AnnounceReady();
+            mGatherWaitScans = 0;
+            return;
+        }
+        else
+        {
+            ++mGatherWaitScans;
+            ++mRendezvousWaitScans;
+            mProtocol.SendCommand("voir");
+            return;
+        }
+    }
+
+    if (!vSurvivalPriority && mLevel < 8 && mLevel > 1 && HasRequiredInventory(vRequirements) && (mAnnouncedLevel != mLevel || mStepsSinceReadyBroadcast >= 4))
+    {
+        AnnounceReady();
+        return;
+    }
+
+    if (!vSurvivalPriority && vPlayersPresent && mLevel > 1 && !vPeersReady && mGatherWaitScans < 5)
+    {
+        ++mGatherWaitScans;
+        mProtocol.SendCommand("voir");
+        return;
+    }
+
+    if (!mPlannedActions.empty())
+    {
+        const std::string vAction = std::move(mPlannedActions.front());
+        mPlannedActions.pop_front();
+        mProtocol.SendCommand(vAction);
+        mProtocol.SendCommand("voir");
+        return;
+    }
+
+    int vDepth = 0;
+    int vLateral = 0;
+    if (FindVisibleResource(Resource::Food, vDepth, vLateral))
+    {
+        PlanTravel(vDepth, vLateral);
+        ChooseAction();
+        return;
+    }
+
+    for (std::size_t vResource = static_cast<std::size_t>(Resource::Linemate); !vSurvivalPriority && vResource < vRequirements.size(); ++vResource)
+    {
+        if (mPlayerState.mInventory[vResource] >= vRequirements[vResource])
+            continue;
+        if (!FindVisibleResource(static_cast<Resource>(vResource), vDepth, vLateral))
+            continue;
+
+        PlanTravel(vDepth, vLateral);
+        ChooseAction();
+        return;
+    }
+
+    if (!vSurvivalPriority &&
+        !mRendezvousPeerId.empty() &&
+        !mRendezvousLeader &&
+        mRendezvousWaitScans < 20)
+    {
+        if (mRendezvousWaitScans > 0 && mRendezvousWaitScans % 4 == 0 &&
+            HasRequiredInventory(vRequirements))
+            AnnounceReady();
+
+        if (mRendezvousDirection > 0)
+        {
+            if (mRendezvousDirection == 3 || mRendezvousDirection == 4)
+                mPlannedActions.push_back("gauche");
+            else if (mRendezvousDirection == 5)
+            {
+                mPlannedActions.push_back("gauche");
+                mPlannedActions.push_back("gauche");
+            }
+            else if (mRendezvousDirection == 6 || mRendezvousDirection == 7)
+                mPlannedActions.push_back("droite");
+
+            mPlannedActions.push_back("avance");
+            mRendezvousDirection = -1;
+            mRendezvousWaitScans = 0;
+            ChooseAction();
+            return;
+        }
+
+        ++mRendezvousWaitScans;
+        mProtocol.SendCommand("voir");
+        return;
+    }
+    if (mRendezvousWaitScans >= 20)
+    {
+        mRendezvousPeerId.clear();
+        mRendezvousDirection = -1;
+        mRendezvousWaitScans = 0;
+    }
+
+    if (!vSurvivalPriority && (mTeamStatusNeedsRefresh || mObservationCount - mTeamStatusObservation >= 24))
+    {
+        mProtocol.SendCommand("team_status");
+        return;
+    }
+
+    const TeamPopulation &vPopulation = mPlayerState.mTeamPopulation;
+    const int vTeamPopulation = vPopulation.mPlayers + vPopulation.mEggs + vPopulation.mForksPending;
+    if (!vSurvivalPriority &&
+        mPlayerState.mAvailableConnections == 0 &&
+        vPopulation.mEggs == 0 &&
+        vPopulation.mForksPending == 0 &&
+        vTeamPopulation < 6)
+    {
+        mProtocol.SendCommand("fork");
+        mTeamStatusNeedsRefresh = true;
+        return;
+    }
+
     if (mStepsSinceTurn >= 5)
     {
-        mProtocol.SendCommand("droite");
+        mProtocol.SendCommand(mTurnLeftNext ? "gauche" : "droite");
+        mTurnLeftNext = !mTurnLeftNext;
         mStepsSinceTurn = 0;
     }
     else
@@ -170,5 +429,172 @@ void PlayerAI::ChooseAction()
         ++mStepsSinceTurn;
     }
     mProtocol.SendCommand("voir");
+    return;
+}
+
+bool PlayerAI::FindVisibleResource(Resource aResource, int &aDepth, int &aLateral) const
+{
+    int vBestDistance = -1;
+    std::size_t vIndex = 0;
+    for (int vDepth = 0; vDepth <= mLevel; ++vDepth)
+    {
+        for (int vLateral = -vDepth; vLateral <= vDepth; ++vLateral, ++vIndex)
+        {
+            if (vIndex == 0 || vIndex >= mPlayerState.mVision.size())
+                continue;
+            if (mPlayerState.mVision[vIndex].mResources[static_cast<std::size_t>(aResource)] == 0)
+                continue;
+
+            const int vDistance = vDepth + std::abs(vLateral);
+            if (vBestDistance != -1 && vDistance >= vBestDistance)
+                continue;
+            vBestDistance = vDistance;
+            aDepth = vDepth;
+            aLateral = vLateral;
+        }
+    }
+
+    return vBestDistance != -1;
+}
+
+void PlayerAI::PlanTravel(int aDepth, int aLateral)
+{
+    mPlannedActions.clear();
+    mStepsSinceTurn = 0;
+    if (aLateral > 0)
+    {
+        mPlannedActions.push_back("gauche");
+        for (int vStep = 0; vStep < aLateral; ++vStep)
+            mPlannedActions.push_back("avance");
+        mPlannedActions.push_back("droite");
+    }
+    else if (aLateral < 0)
+    {
+        mPlannedActions.push_back("droite");
+        for (int vStep = 0; vStep > aLateral; --vStep)
+            mPlannedActions.push_back("avance");
+        mPlannedActions.push_back("gauche");
+    }
+
+    for (int vStep = 0; vStep < aDepth; ++vStep)
+        mPlannedActions.push_back("avance");
+    return;
+}
+
+bool PlayerAI::HasRequiredInventory(const std::array<int, static_cast<std::size_t>(Resource::Count)> &aRequirements) const
+{
+    for (std::size_t vResource = static_cast<std::size_t>(Resource::Linemate); vResource < aRequirements.size(); ++vResource)
+        if (mPlayerState.mInventory[vResource] < aRequirements[vResource])
+            return false;
+    return true;
+}
+
+void PlayerAI::AnnounceReady()
+{
+    mProtocol.SendCommand(
+        "broadcast ZAPPY|READY|" + mTeamName + '|' +
+        std::to_string(mLevel) + '|' + mClientId
+    );
+    mAnnouncedLevel = mLevel;
+    mStepsSinceReadyBroadcast = 0;
+    return;
+}
+
+void PlayerAI::ProcessBroadcast(const std::string &aLine)
+{
+    constexpr const char *vPrefix = "message ";
+    const std::size_t vDirectionStart = std::char_traits<char>::length(vPrefix);
+    const std::size_t vSeparator = aLine.find(',', vDirectionStart);
+    if (!aLine.starts_with(vPrefix) || vSeparator == std::string::npos)
+        return;
+
+    int vDirection = -1;
+    const char *vDirectionBegin = aLine.data() + vDirectionStart;
+    const char *vDirectionEnd = aLine.data() + vSeparator;
+    const auto [vParsedEnd, vError] = std::from_chars(vDirectionBegin, vDirectionEnd, vDirection);
+    if (vError != std::errc() || vParsedEnd != vDirectionEnd || vDirection < 0 || vDirection > 8)
+        return;
+
+    std::istringstream vMessageStream(aLine.substr(vSeparator + 1));
+    std::array<std::string, 5> vFields;
+    for (std::string &vField : vFields)
+        if (!std::getline(vMessageStream, vField, '|'))
+            return;
+
+    std::string vExtra;
+    if (std::getline(vMessageStream, vExtra, '|') ||
+        vFields[0] != "ZAPPY" ||
+        vFields[1] != "READY" ||
+        vFields[2] != mTeamName ||
+        vFields[4] == mClientId)
+        return;
+
+    int vLevel = 0;
+    const char *vLevelEnd = vFields[3].data() + vFields[3].size();
+    const auto [vParsedLevelEnd, vLevelError] = std::from_chars(vFields[3].data(), vLevelEnd, vLevel);
+    if (vLevelError != std::errc() || vParsedLevelEnd != vLevelEnd || vLevel != mLevel)
+        return;
+
+    if (mLevel < 2 || mLevel > 7)
+        return;
+
+    if (vDirection == 0)
+    {
+        mReadyPeerIds[vFields[4]] = mObservationCount;
+        mPlayerState.mVision.clear();
+        if (vFields[4] == mRendezvousPeerId)
+        {
+            mRendezvousDirection = 0;
+            mRendezvousWaitScans = 0;
+        }
+        else
+        {
+            const auto &vRequirements = ElevationRequirements[static_cast<std::size_t>(mLevel - 1)];
+            const bool vCanLead = HasRequiredInventory(vRequirements) && mClientId < vFields[4];
+            if (vCanLead)
+            {
+                if (mRendezvousPeerId.empty() || mRendezvousPeerId > mClientId)
+                {
+                    mRendezvousPeerId.clear();
+                    mRendezvousLeader = true;
+                    mRendezvousWaitScans = 0;
+                }
+            }
+            else if (mRendezvousPeerId.empty() || vFields[4] < mRendezvousPeerId)
+            {
+                mRendezvousPeerId = vFields[4];
+                mRendezvousDirection = 0;
+                mRendezvousWaitScans = 0;
+                mRendezvousLeader = false;
+            }
+        }
+        return;
+    }
+
+    const auto &vRequirements = ElevationRequirements[static_cast<std::size_t>(mLevel - 1)];
+    const bool vCanLead = HasRequiredInventory(vRequirements) && mClientId < vFields[4];
+    if (vCanLead)
+    {
+        if (mRendezvousPeerId.empty() || mRendezvousPeerId > mClientId)
+        {
+            mRendezvousPeerId.clear();
+            mRendezvousLeader = true;
+            mRendezvousWaitScans = 0;
+        }
+        return;
+    }
+
+    if (mRendezvousPeerId.empty() || vFields[4] < mRendezvousPeerId)
+    {
+        mRendezvousPeerId = std::move(vFields[4]);
+        mRendezvousDirection = vDirection;
+        mRendezvousWaitScans = 0;
+        mRendezvousLeader = false;
+    }
+    else if (vFields[4] == mRendezvousPeerId)
+    {
+        mRendezvousDirection = vDirection;
+        mRendezvousWaitScans = 0;
+    }
     return;
 }

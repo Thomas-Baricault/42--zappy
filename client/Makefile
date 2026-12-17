@@ -11,5 +11,7 @@ clean:
 
 re: clean build
 
+test: build
+	@python3 tests/test_ai.py
 
-.PHONY: all configure build clean re
+.PHONY: all configure build clean re test

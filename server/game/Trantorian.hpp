@@ -49,6 +49,7 @@ class Trantorian final
         static int Left(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Right(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int See(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
+        static int SurvivalStatus(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
         static int Take(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);
 
         static int Pin(const tbaricault::cli::Context &aContext, const tbaricault::cli::Command &aCommand);

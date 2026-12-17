@@ -11,5 +11,8 @@ clean:
 
 re: clean build
 
+test: build
+	@python3 tests/test_server_integration.py
 
-.PHONY: all configure build clean re
+
+.PHONY: all configure build clean re test

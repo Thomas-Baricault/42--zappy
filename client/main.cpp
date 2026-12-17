@@ -29,7 +29,7 @@ int main(int aArgc, char **aArgv)
                   << "World size : " << vServerInfo.mWidth << "x" << vServerInfo.mHeight << std::endl;
 
         ClientProtocol vProtocol(vTcpConnection, vLineReader);
-        PlayerAI vPlayerAI(vProtocol);
+        PlayerAI vPlayerAI(vProtocol, vParameters.mTeamName);
         vPlayerAI.Run();
     }
     catch (const std::exception &aError)

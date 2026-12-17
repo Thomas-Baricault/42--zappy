@@ -21,6 +21,7 @@ class Command final
         static const Command &Advance();
         static const Command &Broadcast();
         static const Command &ConnectNbr();
+        static const Command &TeamStatus();
         static const Command &Drop();
         static const Command &Fork();
         static const Command &ForkEnd();
@@ -31,6 +32,7 @@ class Command final
         static const Command &Left();
         static const Command &Right();
         static const Command &See();
+        static const Command &SurvivalStatus();
         static const Command &Take();
 
         static const Command &Bct();

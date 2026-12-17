@@ -49,6 +49,13 @@ int Team::Tna(const tbaricault::cli::Context &, const tbaricault::cli::Command &
     return 0;
 }
 
+int Team::Status(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vClient = *aCommand.getData<Client>();
+    vClient.send(vClient.mTrantorian->GetTeam().GetStatus());
+    return 0;
+}
+
 bool Team::HasWin() const noexcept
 {
     return this->mVictoryPoints >= 6;
@@ -64,6 +71,14 @@ int Team::GetFree() const noexcept
     return mLimit - static_cast<int>(this->mTrantorians.size());
 }
 
+std::string Team::GetStatus() const
+{
+    return std::to_string(this->mTrantorians.size()) + ' ' +
+        std::to_string(this->mEggs.size()) + ' ' +
+        std::to_string(this->mForkReservations.size()) + ' ' +
+        std::to_string(this->GetFree()) + '\n';
+}
+
 Trantorian &Team::GetTrantorian() const
 {
     for (auto vId : this->mEggs)
@@ -75,6 +90,18 @@ Trantorian &Team::GetTrantorian() const
     if (static_cast<int>(this->mTrantorians.size()) == this->mLimit)
         throw std::runtime_error("team is full");
     return Trantorian::New(this->mName);
+}
+
+bool Team::ReserveFork(int aTrantorianId)
+{
+    if (!this->mEggs.empty() || !this->mForkReservations.empty())
+        return false;
+    return this->mForkReservations.insert(aTrantorianId).second;
+}
+
+bool Team::CompleteFork(int aTrantorianId) noexcept
+{
+    return this->mForkReservations.erase(aTrantorianId) > 0;
 }
 
 void Team::Register(Egg &aEgg)
@@ -99,6 +126,7 @@ void Team::Unregister(Egg &aEgg)
 
 void Team::Unregister(Trantorian &aTrantorian)
 {
+    this->mForkReservations.erase(aTrantorian.GetId());
     this->mTrantorians.erase(aTrantorian.GetId());
     if (aTrantorian.IsFromEgg())
         this->mLimit--;

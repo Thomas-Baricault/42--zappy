@@ -1,3 +1,5 @@
+#include <cmath>
+#include <numbers>
 #include <stdexcept>
 #include <tbaricault/uniconvert.hpp>
 
@@ -13,6 +15,27 @@
 
 
 std::unordered_map<int, std::unique_ptr<Trantorian>> Trantorian::mAll = {};
+
+static int GetBroadcastDirection(const Trantorian &aReceiver, const Trantorian &aEmitter)
+{
+    if (aReceiver.GetPos() == aEmitter.GetPos())
+        return 0;
+
+    tbaricault::math::Vector2<int> vDistance = aEmitter.GetPos() - aReceiver.GetPos();
+    const tbaricault::math::Vector2<int> &vSize = Map::Instance().GetSize();
+    vDistance.x -= vSize.x * std::round(static_cast<double>(vDistance.x) / vSize.x);
+    vDistance.y -= vSize.y * std::round(static_cast<double>(vDistance.y) / vSize.y);
+
+    const Direction vDirection = aReceiver.GetDirection();
+    const tbaricault::math::Vector2<int> vForward = vDirection.Vector();
+    const tbaricault::math::Vector2<int> vLeft = vDirection.Left().Vector();
+    const double vForwardDistance = vDistance.x * vForward.x + vDistance.y * vForward.y;
+    const double vLeftDistance = vDistance.x * vLeft.x + vDistance.y * vLeft.y;
+    const double vAngle = std::atan2(vLeftDistance, vForwardDistance);
+    int vSector = static_cast<int>(std::lround(vAngle / (std::numbers::pi / 4.0)));
+    vSector = (vSector % 8 + 8) % 8;
+    return vSector + 1;
+}
 
 Trantorian &Trantorian::New(const std::string &aTeam)
 {
@@ -52,28 +75,7 @@ int Trantorian::Broadcast(const tbaricault::cli::Context &, const tbaricault::cl
         if (vId == vTrantorian.mId)
             continue;
         Trantorian &vOther = *vPtr;
-        int vFrom;
-        if (vOther.mPos == vTrantorian.mPos)
-            vFrom = 0;
-        else
-        {
-            tbaricault::math::Vector2<int> vDistance = vOther.mPos - vTrantorian.mPos;
-            tbaricault::math::Vector2<int> vSize = Map::Instance().GetSize();
-            vDistance.x -= vSize.x * std::round(vDistance.x / vSize.x);
-            vDistance.y -= vSize.y * std::round(vDistance.y / vSize.y);
-            if (std::abs(vDistance.x) == std::abs(vDistance.y))
-            {
-                if (vDistance.x < 0)
-                    vFrom = vDistance.y < 0 ? 4 : 6;
-                else
-                    vFrom = vDistance.y < 0 ? 2 : 8;
-            }
-            else if (std::abs(vDistance.x) > std::abs(vDistance.y))
-                vFrom = vDistance.x < 0 ? 5 : 1;
-            else
-                vFrom = vDistance.y < 0 ? 3 : 7;
-        }
-        vOther.mClient->send(Response::Message(vFrom, vMessage));
+        vOther.mClient->send(Response::Message(GetBroadcastDirection(vOther, vTrantorian), vMessage));
     }
     Server::Instance().PushEvent(Command(Command::Pbc())
         .SetArg("n", vTrantorian.mId)
@@ -119,8 +121,15 @@ int Trantorian::Drop(const tbaricault::cli::Context &, const tbaricault::cli::Co
 int Trantorian::Fork(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vClient = *aCommand.getData<Client>();
+    auto &vTrantorian = *vClient.mTrantorian;
+    if (!vTrantorian.GetTeam().ReserveFork(vTrantorian.GetId()))
+    {
+        vClient.send(Response::Ko());
+        return 0;
+    }
+
     Server::Instance().PushEvent(Command(Command::Pfk())
-        .SetArg("n", vClient.mTrantorian->mId));
+        .SetArg("n", vTrantorian.mId));
     auto vCommand = Command::ForkEnd().GetCommand();
     vClient.PushCommand(vCommand.setData<Client>(&vClient));
     return 0;
@@ -130,6 +139,12 @@ int Trantorian::ForkEnd(const tbaricault::cli::Context &, const tbaricault::cli:
 {
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
+    if (!vTrantorian.GetTeam().CompleteFork(vTrantorian.GetId()))
+    {
+        vClient.send(Response::Ko());
+        return 0;
+    }
+
     Server::Instance().PushEvent(Egg::New(vTrantorian).Enw());
     vClient.send(Response::Ok());
     return 0;
@@ -200,6 +215,13 @@ int Trantorian::Inventory(const tbaricault::cli::Context &, const tbaricault::cl
         vFirst = false;
     }
     vClient.send(Response(vResult + '}'));
+    return 0;
+}
+
+int Trantorian::SurvivalStatus(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vClient = *aCommand.getData<Client>();
+    vClient.send(Response(std::to_string(vClient.mTrantorian->GetLifeUnit())));
     return 0;
 }
 

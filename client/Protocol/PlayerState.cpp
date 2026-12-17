@@ -54,6 +54,35 @@ int PlayerState::ParseAvailableConnections(const std::string &aLine)
     return vAvailableConnections;
 }
 
+int PlayerState::ParseLifeUnits(const std::string &aLine)
+{
+    int vLifeUnits = 0;
+    const char *vEnd = aLine.data() + aLine.size();
+    const auto [vParsedEnd, vError] = std::from_chars(aLine.data(), vEnd, vLifeUnits);
+
+    if (vError != std::errc() || vParsedEnd != vEnd || vLifeUnits < 0)
+        throw std::runtime_error("Invalid life-unit count in server response");
+
+    return vLifeUnits;
+}
+
+TeamPopulation PlayerState::ParseTeamPopulation(const std::string &aLine)
+{
+    TeamPopulation vPopulation;
+    std::istringstream vStream(aLine);
+    std::string vExtra;
+    if (!(vStream >> vPopulation.mPlayers >> vPopulation.mEggs >>
+        vPopulation.mForksPending >> vPopulation.mFreeConnections) ||
+        (vStream >> vExtra) ||
+        vPopulation.mPlayers < 0 ||
+        vPopulation.mEggs < 0 ||
+        vPopulation.mForksPending < 0 ||
+        vPopulation.mFreeConnections < 0)
+        throw std::runtime_error("Invalid team-population status from server");
+
+    return vPopulation;
+}
+
 std::array<int, static_cast<std::size_t>(Resource::Count)> PlayerState::ParseInventory(const std::string &aLine)
 {
     std::array<int, static_cast<std::size_t>(Resource::Count)> vInventory{};

@@ -11,7 +11,9 @@ Egg &Egg::New(const Trantorian &aTrantorian)
     auto vPtr = std::make_unique<Egg>(aTrantorian);
     int vId = vPtr->mId;
     Egg::mAll[vId] = std::move(vPtr);
-    return *Egg::mAll[vId];
+    Egg &vEgg = *Egg::mAll[vId];
+    vEgg.GetTeam().Register(vEgg);
+    return vEgg;
 }
 
 
