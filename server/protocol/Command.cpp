@@ -31,6 +31,7 @@ const std::unordered_map<std::string, const Command *> &Command::All()
             &Command::Eht(),
             &Command::Enw(),
             &Command::Mct(),
+            &Command::Mrz(),
             &Command::Msz(),
             &Command::Pbc(),
             &Command::Pdi(),
@@ -297,6 +298,21 @@ const Command &Command::Mct()
         tbaricault::cli::Command(false)
             .setCallback(Map::Mct)
             .setName("mct"),
+        0
+    );
+    return vInstance;
+}
+
+const Command &Command::Mrz()
+{
+    static Command vInstance(
+        tbaricault::cli::Command(false)
+            .setCallback(Map::Mrz)
+            .setName("mrz")
+            .add(tbaricault::cli::Positional<int>()
+                .setName("X"))
+            .add(tbaricault::cli::Positional<int>()
+                .setName("Y")),
         0
     );
     return vInstance;

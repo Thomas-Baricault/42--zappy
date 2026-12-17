@@ -33,6 +33,20 @@ int Map::Mct(const tbaricault::cli::Context &, const tbaricault::cli::Command &a
     return 0;
 }
 
+int Map::Mrz(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vClient = *aCommand.getData<Client>();
+    Map::Instance().Resize(tbaricault::math::Vector2<int>(
+        aCommand.getArg<tbaricault::cli::Positional<int>>("X"),
+        aCommand.getArg<tbaricault::cli::Positional<int>>("Y")
+    ));
+    vClient.send(Map::Instance().Msz());
+    for (int y = 0; y < Map::Instance().GetSize().y; y++)
+        for (int x = 0; x < Map::Instance().GetSize().x; x++)
+            vClient.send(Map::Instance()[{x, y}].Bct());
+    return 0;
+}
+
 int Map::Msz(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     aCommand.getData<Client>()->send(Map::Instance().Msz());
