@@ -1,4 +1,5 @@
 #include <cmath>
+#include <memory>
 #include <numbers>
 #include <stdexcept>
 #include <tbaricault/uniconvert.hpp>
@@ -157,10 +158,10 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
     auto &vTrantorian = *vClient.mTrantorian;
     if (vTrantorian.mLevel < 8)
     {
-        auto vIncantation = ::Incantation(vTrantorian);
-        if (vIncantation.Check())
+        auto vIncantation = std::make_shared<::Incantation>(vTrantorian);
+        if (vIncantation->Check())
         {
-            auto vIds = vIncantation.GetPlayers();
+            const auto &vIds = vIncantation->GetPlayers();
             for (auto vId : vIds)
             {
                 const auto &vParticipant = Trantorian::mAll.at(vId);
@@ -170,12 +171,23 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
                     return 0;
                 }
             }
+            if (!vIncantation->Begin())
+            {
+                vClient.send(Response::Ko());
+                return 0;
+            }
             Server::Instance().PushEvent(Command(Command::Pic())
                 .SetArg("X", vTrantorian.mPos.x)
                 .SetArg("Y", vTrantorian.mPos.y)
                 .SetArg("L", vTrantorian.mLevel)
                 .SetVarg("n", std::vector<int>(vIds.begin(), vIds.end())));
-            vClient.SetIncanting(true);
+            for (auto vId : vIds)
+            {
+                const auto &vParticipant = Trantorian::mAll.at(vId);
+                if (vParticipant->mClient)
+                    vParticipant->mClient->SetIncanting(true);
+            }
+            vClient.SetPendingIncantation(std::move(vIncantation));
             auto vCommand = Command::IncantationEnd().GetCommand();
             vClient.PushCommand(vCommand.setData<Client>(&vClient));
             vClient.send(Response::Incantation());
@@ -189,27 +201,27 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
 int Trantorian::IncantationEnd(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vClient = *aCommand.getData<Client>();
-    vClient.SetIncanting(false);
     auto &vTrantorian = *vClient.mTrantorian;
-    if (vTrantorian.mLevel < 8)
+    auto vIncantation = vClient.GetPendingIncantation();
+    vClient.SetPendingIncantation(nullptr);
+    if (!vIncantation || !vIncantation->IsStarted())
     {
-        auto vIncantation = ::Incantation(vTrantorian);
-        if (vIncantation.Check())
-        {
-            Server::Instance().PushEvent(Command(Command::Pie())
-                .SetArg("X", vTrantorian.mPos.x)
-                .SetArg("Y", vTrantorian.mPos.y)
-                .SetArg("R", 1));
-            vIncantation.Apply();
-            Team::CheckWin();
-            return 0;
-        }
+        Server::Instance().PushEvent(Command(Command::Pie())
+            .SetArg("X", vTrantorian.mPos.x)
+            .SetArg("Y", vTrantorian.mPos.y)
+            .SetArg("R", 0));
+        if (vIncantation)
+            vIncantation->Cancel();
+        vClient.send(Response::Ko());
+        return 0;
     }
+
     Server::Instance().PushEvent(Command(Command::Pie())
         .SetArg("X", vTrantorian.mPos.x)
         .SetArg("Y", vTrantorian.mPos.y)
-        .SetArg("R", 0));
-    vClient.send(Response::Ko());
+        .SetArg("R", 1));
+    vIncantation->Apply();
+    Team::CheckWin();
     return 0;
 }
 

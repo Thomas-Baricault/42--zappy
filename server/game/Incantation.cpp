@@ -1,5 +1,6 @@
 #include <stdexcept>
 
+#include "../network/Client.hpp"
 #include "../network/Server.hpp"
 #include "Incantation.hpp"
 #include "Map.hpp"
@@ -9,18 +10,19 @@
 Incantation::Incantation(const Trantorian &aTrantorian)
     : mPos(aTrantorian.GetPos())
     , mLevel(aTrantorian.GetLevel())
+    , mRequiredPlayers(0)
 {
     switch (this->mLevel)
     {
         case 1:
         {
-            this->mPlayers = 1;
+            this->mRequiredPlayers = 1;
             this->mNeeds[Item::Value::Linemate] = 1;
             break;
         }
         case 2:
         {
-            this->mPlayers = 2;
+            this->mRequiredPlayers = 2;
             this->mNeeds[Item::Value::Linemate] = 1;
             this->mNeeds[Item::Value::Deraumere] = 1;
             this->mNeeds[Item::Value::Sibur] = 1;
@@ -28,7 +30,7 @@ Incantation::Incantation(const Trantorian &aTrantorian)
         }
         case 3:
         {
-            this->mPlayers = 2;
+            this->mRequiredPlayers = 2;
             this->mNeeds[Item::Value::Linemate] = 2;
             this->mNeeds[Item::Value::Sibur] = 1;
             this->mNeeds[Item::Value::Phiras] = 2;
@@ -36,7 +38,7 @@ Incantation::Incantation(const Trantorian &aTrantorian)
         }
         case 4:
         {
-            this->mPlayers = 4;
+            this->mRequiredPlayers = 4;
             this->mNeeds[Item::Value::Linemate] = 1;
             this->mNeeds[Item::Value::Deraumere] = 1;
             this->mNeeds[Item::Value::Sibur] = 2;
@@ -45,7 +47,7 @@ Incantation::Incantation(const Trantorian &aTrantorian)
         }
         case 5:
         {
-            this->mPlayers = 4;
+            this->mRequiredPlayers = 4;
             this->mNeeds[Item::Value::Linemate] = 1;
             this->mNeeds[Item::Value::Deraumere] = 2;
             this->mNeeds[Item::Value::Sibur] = 1;
@@ -54,7 +56,7 @@ Incantation::Incantation(const Trantorian &aTrantorian)
         }
         case 6:
         {
-            this->mPlayers = 6;
+            this->mRequiredPlayers = 6;
             this->mNeeds[Item::Value::Linemate] = 1;
             this->mNeeds[Item::Value::Deraumere] = 2;
             this->mNeeds[Item::Value::Sibur] = 3;
@@ -63,7 +65,7 @@ Incantation::Incantation(const Trantorian &aTrantorian)
         }
         case 7:
         {
-            this->mPlayers = 6;
+            this->mRequiredPlayers = 6;
             this->mNeeds[Item::Value::Linemate] = 2;
             this->mNeeds[Item::Value::Deraumere] = 2;
             this->mNeeds[Item::Value::Sibur] = 2;
@@ -75,22 +77,21 @@ Incantation::Incantation(const Trantorian &aTrantorian)
         default:
             throw std::runtime_error("bad incantation level");
     }
+    for (auto vId : Map::Instance()[this->mPos].GetTrantorians())
+        if (Trantorian::mAll.at(vId)->GetLevel() == this->mLevel)
+            this->mParticipants.insert(vId);
     return;
 }
 
 
-std::set<int> Incantation::GetPlayers() const
+const std::set<int> &Incantation::GetPlayers() const noexcept
 {
-    std::set<int> vResult;
-    for (auto vId : Map::Instance()[this->mPos].GetTrantorians())
-        if (Trantorian::mAll[vId]->GetLevel() == this->mLevel)
-            vResult.insert(vId);
-    return vResult;
+    return this->mParticipants;
 }
 
 bool Incantation::Check() const noexcept
 {
-    if (static_cast<int>(this->GetPlayers().size()) < this->mPlayers)
+    if (static_cast<int>(this->mParticipants.size()) < this->mRequiredPlayers)
         return false;
     auto &vCell = Map::Instance()[this->mPos];
     for (const auto &[vItem, vCount] : this->mNeeds)
@@ -99,14 +100,62 @@ bool Incantation::Check() const noexcept
     return true;
 }
 
-void Incantation::Apply() const
+bool Incantation::Begin()
 {
+    if (this->mStarted || !this->Check())
+        return false;
+
     auto &vCell = Map::Instance()[this->mPos];
     for (const auto &[vItem, vCount] : this->mNeeds)
         for (int i = 0; i < vCount; i++)
             vCell.GetItems().Remove(vItem);
-    for (auto vId : this->GetPlayers())
-        Trantorian::mAll[vId]->Elevate();
     Server::Instance().PushEvent(vCell.Bct());
+    this->mStarted = true;
+    return true;
+}
+
+bool Incantation::IsStarted() const noexcept
+{
+    return this->mStarted;
+}
+
+void Incantation::Apply()
+{
+    if (!this->mStarted)
+        return;
+
+    for (auto vId : this->mParticipants)
+    {
+        if (!Trantorian::mAll.contains(vId))
+            continue;
+        Trantorian &vTrantorian = *Trantorian::mAll.at(vId);
+        if (vTrantorian.mClient)
+            vTrantorian.mClient->SetIncanting(false);
+        vTrantorian.Elevate();
+    }
+    Server::Instance().PushEvent(Map::Instance()[this->mPos].Bct());
+    this->mStarted = false;
+    return;
+}
+
+void Incantation::Cancel()
+{
+    if (!this->mStarted)
+        return;
+
+    auto &vCell = Map::Instance()[this->mPos];
+    for (const auto &[vItem, vCount] : this->mNeeds)
+        for (int i = 0; i < vCount; i++)
+            vCell.GetItems().Add(vItem);
+    for (auto vId : this->mParticipants)
+    {
+        if (!Trantorian::mAll.contains(vId))
+            continue;
+        Trantorian &vTrantorian = *Trantorian::mAll.at(vId);
+        if (vTrantorian.mClient)
+            vTrantorian.mClient->SetIncanting(false);
+    }
+    Server::Instance().PushEvent(vCell.Bct());
+    this->mStarted = false;
     return;
 }

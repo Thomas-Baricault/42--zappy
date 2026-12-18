@@ -73,7 +73,7 @@ std::string TcpConnection::ReceiveFor(std::chrono::milliseconds aTimeout)
     if (vResult < 0)
         throw std::system_error(errno, std::generic_category(), "Failed to wait for server data");
     if ((vDescriptor.revents & (POLLERR | POLLNVAL)) != 0)
-        throw std::runtime_error("Server connection failed while waiting for data.");
+        throw std::runtime_error("Player died");
     if ((vDescriptor.revents & (POLLIN | POLLHUP)) == 0)
         throw std::runtime_error("Server connection became unavailable.");
 

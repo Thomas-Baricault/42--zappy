@@ -89,41 +89,71 @@ def TestRitualAndTargetNavigation():
     vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
     vServer.Expect("voir")
     vServer.Send(b"{, deraumere, , }\n")
+    vBroadcast = vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
+    if not vBroadcast.endswith("|0"):
+        raise AssertionError(f"Unprepared player must announce its level without claiming readiness: {vBroadcast!r}")
+    vServer.Send(b"ok\n")
 
-    for vCommand in ("gauche", "avance", "droite", "avance"):
-        vServer.Expect(vCommand, "voir")
-        vServer.Send(b"ok\n{, deraumere, , }\n")
+    vPlan = ("gauche", "avance", "droite", "avance")
+    for vIndex, vCommand in enumerate(vPlan):
+        if vIndex + 1 == len(vPlan):
+            vServer.Expect(vCommand, "voir")
+            vServer.Send(b"ok\n{, deraumere, , }\n")
+        else:
+            vServer.Expect(vCommand)
+            vServer.Send(b"ok\n")
 
     vOutput = vServer.Finish()
     if "Reached level 2" not in vOutput:
         raise AssertionError("Client did not record its level-2 elevation")
 
 
-def TestReadySignalFilteringAndRitual():
+def TestLevelSignalFilteringAndCohortGathering():
     vServer = FakeServer()
-    vServer.Send(b"{}\n{linemate, , , }\n0\n1 0 0 5\n1260\n")
+    vServer.Send(b"{linemate 1, deraumere 1, sibur 1}\n{linemate, , , }\n0\n1 0 0 5\n1260\n")
     vServer.Expect("incantation")
     vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
     vServer.Expect("voir")
     vTile = b"{linemate deraumere sibur player, , , }\n"
 
     vServer.Send(vTile)
+    vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
+    vServer.Send(b"ok\n")
     vServer.Expect("voir")
-    vServer.Send(b"message 0,ZAPPY|READY|other-team|2|peer-a\n")
-    vServer.Send(vTile)
+    vServer.Send(
+        b"message 0,ZAPPY|PLAYER|test-team|3|peer-c|1\n"
+        b"message 1,ZAPPY|PLAYER|other-team|2|peer-a|1\n"
+        b"message 1,ZAPPY|PLAYER|test-team|2|peer-b|1\n" +
+        vTile
+    )
     vServer.Expect("voir")
-    vServer.Send(b"message 0,ZAPPY|READY|test-team|3|peer-b\n")
-    vServer.Send(vTile)
+    vServer.Send(b"message 0,ZAPPY|PLAYER|test-team|2|peer-b|1\n" + vTile)
+    vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
+    vServer.Send(b"ok\n")
     vServer.Expect("voir")
-    vServer.Send(b"message 0,ZAPPY|READY|test-team|2|peer-b\n")
-    vServer.Send(vTile)
+    vServer.Send(
+        b"message 0,ZAPPY|PLAYER|test-team|2|peer-a|1\n"
+        b"{linemate deraumere sibur player player, , , }\n"
+    )
     vServer.Expect("incantation")
-
     vServer.Send(b"elevation en cours\nniveau actuel : 3\n")
     vServer.Expect("voir")
     vOutput = vServer.Finish()
     if "Reached level 3" not in vOutput:
         raise AssertionError("Ready same-level teammate did not enable the ritual")
+
+
+def TestGatherResourcesAlongsidePeers():
+    vServer = FakeServer()
+    vServer.Send(b"{}\n{linemate, , , }\n0\n1 0 0 5\n1260\n")
+    vServer.Expect("incantation")
+    vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
+    vServer.Expect("voir")
+
+    vServer.Send(b"{linemate player, , , }\n")
+    vServer.Expect("prend linemate", "inventaire", "voir")
+    vServer.Send(b"ok\n{linemate 1}\n{player, , , }\n")
+    vServer.Finish()
 
 
 def TestGatherWaitIsBounded():
@@ -133,8 +163,16 @@ def TestGatherWaitIsBounded():
     vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
     vServer.Expect("voir")
 
-    for _ in range(5):
+    vServer.Send(b"{player, , , }\n")
+    vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
+    vServer.Send(b"ok\n")
+    vServer.Expect("voir")
+
+    for vIndex in range(4):
         vServer.Send(b"{player, , , }\n")
+        if vIndex in (1, 3):
+            vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
+            vServer.Send(b"ok\n")
         vServer.Expect("voir")
 
     vServer.Send(b"{player, , , }\n")
@@ -163,17 +201,28 @@ def TestRendezvousDirections():
             vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
             vServer.Expect("voir")
             vServer.Send(b"{ , , , }\n")
-            vServer.ExpectPrefix("broadcast ZAPPY|READY|test-team|2|")
+            vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
             vServer.Send(b"ok\n")
-            vServer.Expect("avance", "voir")
-            vServer.Send(f"message {vDirection},ZAPPY|READY|test-team|2|!\n".encode())
-            vServer.Send(b"ok\n{ , , , }\n")
             vServer.Expect("voir")
-            vServer.Send(f"message {vDirection},ZAPPY|READY|test-team|2|!\n".encode())
+            vServer.Send(f"message {vDirection},ZAPPY|PLAYER|test-team|2|!|1\n".encode())
             vServer.Send(b"{ , , , }\n")
-            for vAction in vActions:
-                vServer.Expect(vAction, "voir")
-                vServer.Send(b"ok\n{ , , , }\n")
+            vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
+            vServer.Send(b"ok\n")
+            for vIndex, vAction in enumerate(vActions):
+                vActual = vServer.ReadLine()
+                while vActual in ("survival_status",) or vActual.startswith("broadcast ZAPPY|PLAYER|"):
+                    if vActual == "survival_status":
+                        vServer.Send(b"1260\n")
+                    else:
+                        vServer.Send(b"ok\n")
+                    vActual = vServer.ReadLine()
+                if vActual != vAction:
+                    raise AssertionError(f"Expected {vAction!r}, received {vActual!r}")
+                if vIndex + 1 == len(vActions):
+                    vServer.Expect("voir")
+                    vServer.Send(b"ok\n{ , , , }\n")
+                else:
+                    vServer.Send(b"ok\n")
             vServer.Finish()
         except Exception:
             vServer.Abort()
@@ -187,17 +236,16 @@ def TestRendezvousLeaderBeacon():
     vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
     vServer.Expect("voir")
     vServer.Send(b"{ , , , }\n")
-    vServer.ExpectPrefix("broadcast ZAPPY|READY|test-team|2|")
+    vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
     vServer.Send(b"ok\n")
-    vServer.Expect("avance", "voir")
+    vServer.Expect("voir")
 
-    vServer.Send(b"message 1,ZAPPY|READY|test-team|2|~\n")
-    vServer.Send(b"ok\n{ , , , }\n")
-    for _ in range(3):
-        vServer.Expect("voir")
-        vServer.Send(b"{ , , , }\n")
+    vServer.Send(b"message 1,ZAPPY|PLAYER|test-team|2|~|1\n")
+    vServer.Send(b"{ , , , }\n")
+    vServer.Expect("voir")
+    vServer.Send(b"{ , , , }\n")
 
-    vServer.ExpectPrefix("broadcast ZAPPY|READY|test-team|2|")
+    vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
     vServer.Send(b"ok\n")
     vServer.Expect("voir")
     vServer.Finish()
@@ -261,10 +309,8 @@ def TestProgressionThroughLevelEight():
         vContents.extend(["player"] * (vPlayers[vLevel - 1] - 1))
         vTile = ("{" + " ".join(vContents) + " , , , }\n").encode()
 
-        vServer.Send(vTile)
-        vServer.Expect("voir")
         vSignals = "".join(
-            f"message 0,ZAPPY|READY|{TEAM}|{vLevel}|peer-{vLevel}-{vIndex}\n"
+            f"message 0,ZAPPY|PLAYER|{TEAM}|{vLevel}|peer-{vLevel}-{vIndex}|1\n"
             for vIndex in range(vPlayers[vLevel - 1] - 1)
         )
         if vSignals:
@@ -298,8 +344,12 @@ def TestFollowerUnsolicitedElevation():
     vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
     vServer.Expect("voir")
     vServer.Send(b"{player, , , }\n")
+    vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|2|")
+    vServer.Send(b"ok\n")
     vServer.Expect("voir")
     vServer.Send(b"niveau actuel : 3\n{ , , , }\n")
+    vServer.ExpectPrefix("broadcast ZAPPY|PLAYER|test-team|3|")
+    vServer.Send(b"ok\n")
     vServer.Expect("avance", "voir")
     vServer.Send(b"ok\n{ , , , }\n")
     vOutput = vServer.Finish()
@@ -320,7 +370,8 @@ def Main():
         raise SystemExit("Build the client first with `make -C client`.")
 
     TestRitualAndTargetNavigation()
-    TestReadySignalFilteringAndRitual()
+    TestLevelSignalFilteringAndCohortGathering()
+    TestGatherResourcesAlongsidePeers()
     TestGatherWaitIsBounded()
     TestRendezvousDirections()
     TestRendezvousLeaderBeacon()
