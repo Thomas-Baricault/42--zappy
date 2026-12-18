@@ -226,15 +226,23 @@ void ZappyWindow::HandleMonitorCommand(const std::string &aMessage)
 		const auto [vParsedEnd, vError] = std::from_chars(aValue.data(), vEnd, vParsed);
 		return vError == std::errc() && vParsedEnd == vEnd && vParsed > 0;
 	};
+	const auto vIsMapDimension = [](const std::string &aValue)
+	{
+		int vParsed = 0;
+		const char *vEnd = aValue.data() + aValue.size();
+		const auto [vParsedEnd, vError] = std::from_chars(aValue.data(), vEnd, vParsed);
+		return vError == std::errc() && vParsedEnd == vEnd && vParsed >= 1 && vParsed <= 60;
+	};
 	const auto vHasNoArguments = [&vArguments]
 	{
 		return vArguments.empty();
 	};
-	const bool vIsReadCommand = (vCommand == "msz" || vCommand == "mct" || vCommand == "tna" || vCommand == "sgt") && vHasNoArguments();
+	const bool vIsReadCommand = (vCommand == "msz" || vCommand == "mct" || vCommand == "mgn" || vCommand == "tna" || vCommand == "sgt") && vHasNoArguments();
 	const bool vIsTileRequest = vCommand == "bct" && vArguments.size() == 2 && vIsInteger(vArguments[0]) && vIsInteger(vArguments[1]);
 	const bool vIsPlayerRequest = (vCommand == "ppo" || vCommand == "plv" || vCommand == "pin") && vArguments.size() == 1 && vIsInteger(vArguments[0]);
 	const bool vIsTimeUpdate = vCommand == "sst" && vArguments.size() == 1 && vIsPositiveInteger(vArguments[0]);
-	if (!(vIsReadCommand || vIsTileRequest || vIsPlayerRequest || vIsTimeUpdate))
+	const bool vIsMapResize = vCommand == "mrz" && vArguments.size() == 2 && vIsMapDimension(vArguments[0]) && vIsMapDimension(vArguments[1]);
+	if (!(vIsReadCommand || vIsTileRequest || vIsPlayerRequest || vIsTimeUpdate || vIsMapResize))
 	{
 		SendToWeb("status", "Unsupported or invalid monitor command");
 		return;

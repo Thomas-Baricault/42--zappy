@@ -6,15 +6,19 @@ import {applyServerMessage, emptyGame, getTile, resourceNames} from './game';
 const resourceColors = ['#ef4444', '#67e8f9', '#c084fc', '#fbbf24', '#f472b6', '#60a5fa', '#f87171'];
 const toolbarButtonClass = 'rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-300 transition-all duration-150 active:scale-105 active:border-red-500 active:duration-75 disabled:cursor-not-allowed disabled:opacity-40';
 
+type ToolbarAction = 'refresh' | 'speed' | 'resize';
+
 export function App() {
 	const [selectedTile, setSelectedTile] = useState<{x: number; y: number} | null>(null);
 	const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
 	const [game, setGame] = useState(emptyGame);
-	const [hoveredToolbarAction, setHoveredToolbarAction] = useState<'refresh' | 'speed' | null>(null);
-	const [pressedToolbarAction, setPressedToolbarAction] = useState<'refresh' | 'speed' | null>(null);
+	const [hoveredToolbarAction, setHoveredToolbarAction] = useState<ToolbarAction | null>(null);
+	const [pressedToolbarAction, setPressedToolbarAction] = useState<ToolbarAction | null>(null);
 	const [status, setStatus] = useState('Waiting for native server connection...');
 	const [connected, setConnected] = useState(false);
 	const [timeValue, setTimeValue] = useState('1');
+	const [mapWidthValue, setMapWidthValue] = useState(String(emptyGame.width));
+	const [mapHeightValue, setMapHeightValue] = useState(String(emptyGame.height));
 
 	useEffect(() => {
 		const onLine = (event: Event) => {
@@ -53,6 +57,11 @@ export function App() {
 			setTimeValue(String(game.timeUnit));
 	}, [game.timeUnit]);
 
+	useEffect(() => {
+		setMapWidthValue(String(game.width));
+		setMapHeightValue(String(game.height));
+	}, [game.width, game.height]);
+
 	const sendMonitorCommand = (command: string) => {
 		if (connected)
 			console.log(`ZAPPY_COMMAND ${command}`);
@@ -73,8 +82,7 @@ export function App() {
 	};
 
 	const refreshWorld = () => {
-		sendMonitorCommand('msz');
-		sendMonitorCommand('mct');
+		sendMonitorCommand('mgn');
 		sendMonitorCommand('tna');
 		sendMonitorCommand('sgt');
 	};
@@ -86,7 +94,15 @@ export function App() {
 			sendMonitorCommand(`sst ${timeUnit}`);
 	};
 
-	const toolbarButtonStyle = (action: 'refresh' | 'speed') => ({
+	const resizeMap = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const width = Number(mapWidthValue);
+		const height = Number(mapHeightValue);
+		if (Number.isInteger(width) && width > 0 && width <= 60 && Number.isInteger(height) && height > 0 && height <= 60)
+			sendMonitorCommand(`mrz ${width} ${height}`);
+	};
+
+	const toolbarButtonStyle = (action: ToolbarAction) => ({
 		borderColor: pressedToolbarAction === action ? '#ef4444' :
 			hoveredToolbarAction === action ? '#6ee7b7' : undefined,
 		transform: hoveredToolbarAction === action ? 'scale(1.05)' : undefined,
@@ -142,6 +158,26 @@ export function App() {
 							onMouseUp={() => setPressedToolbarAction(null)}
 							disabled={!connected}
 						>Set speed</button>
+					</form>
+					<form className="flex items-center gap-2" onSubmit={resizeMap}>
+						<label className="sr-only" htmlFor="map-width">Map width</label>
+						<input id="map-width" className="w-16 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none focus:border-emerald-400" type="number" min="1" max="60" step="1" value={mapWidthValue} onChange={(event) => setMapWidthValue(event.target.value)} aria-label="Map width" />
+						<span className="text-xs text-slate-500" aria-hidden="true">×</span>
+						<label className="sr-only" htmlFor="map-height">Map height</label>
+						<input id="map-height" className="w-16 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none focus:border-emerald-400" type="number" min="1" max="60" step="1" value={mapHeightValue} onChange={(event) => setMapHeightValue(event.target.value)} aria-label="Map height" />
+						<button
+							className={toolbarButtonClass}
+							style={toolbarButtonStyle('resize')}
+							type="submit"
+							onMouseEnter={() => setHoveredToolbarAction('resize')}
+							onMouseLeave={() => {
+								setHoveredToolbarAction(null);
+								setPressedToolbarAction(null);
+							}}
+							onMouseDown={() => setPressedToolbarAction('resize')}
+							onMouseUp={() => setPressedToolbarAction(null)}
+							disabled={!connected}
+						>Resize map</button>
 					</form>
 				</div>
 				<p className="w-full text-xs text-slate-400 sm:w-auto"><span className={`mr-2 inline-block h-2 w-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`} />{status}</p>

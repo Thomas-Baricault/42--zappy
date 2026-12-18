@@ -23,4 +23,4 @@ players; the sidebar tracks team levels, recent events, and the winner. Broadcas
 are shown in the activity feed and visualized on the map. The monitor can refresh
 the map and teams, inspect a player's position, level, and inventory, and request
 a live time-unit update using the protocol's `msz`, `mct`, `tna`, `ppo`, `plv`,
-`pin`, `sgt`, and `sst` commands.
+`pin`, `sgt`, `sst`, `mrz`, and `mgn` commands.

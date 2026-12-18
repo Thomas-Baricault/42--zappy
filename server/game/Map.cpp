@@ -33,13 +33,27 @@ int Map::Mct(const tbaricault::cli::Context &, const tbaricault::cli::Command &a
     return 0;
 }
 
+int Map::Mgn(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
+{
+    auto &vClient = *aCommand.getData<Client>();
+    Map::Instance().Generate();
+    for (int y = 0; y < Map::Instance().GetSize().y; y++)
+        for (int x = 0; x < Map::Instance().GetSize().x; x++)
+            vClient.send(Map::Instance()[{x, y}].Bct());
+    return 0;
+}
+
 int Map::Mrz(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vClient = *aCommand.getData<Client>();
-    Map::Instance().Resize(tbaricault::math::Vector2<int>(
-        aCommand.getArg<tbaricault::cli::Positional<int>>("X"),
-        aCommand.getArg<tbaricault::cli::Positional<int>>("Y")
-    ));
+    const int vX = aCommand.getArg<tbaricault::cli::Positional<int>>("X");
+    const int vY = aCommand.getArg<tbaricault::cli::Positional<int>>("Y");
+    if (vX < 1 || vX > 60 || vY < 1 || vY > 60)
+    {
+        vClient.send(Command(Command::Sbp()));
+        return 0;
+    }
+    Map::Instance().Resize(tbaricault::math::Vector2<int>(vX, vY));
     vClient.send(Map::Instance().Msz());
     for (int y = 0; y < Map::Instance().GetSize().y; y++)
         for (int x = 0; x < Map::Instance().GetSize().x; x++)
