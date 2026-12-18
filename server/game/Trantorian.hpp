@@ -25,7 +25,7 @@ class Trantorian final
         int mLevel = 1;
         tbaricault::math::Vector2<int> mPos;
         Direction mDirection;
-        Inventory mInventory;
+        ::Inventory mInventory;
         bool mFromEgg;
 
     public:

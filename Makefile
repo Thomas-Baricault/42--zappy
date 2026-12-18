@@ -13,10 +13,6 @@ endef
 
 all: server client gfx
 
-me: client clean
-	clear
-	cd bin/ && $$SHELL
-
 server:
 	make -C server all
 
@@ -48,6 +44,7 @@ install: $(ENV)
 	$(call github_install,Thomas-Baricault,cli)
 	$(call github_install,Thomas-Baricault,sockets)
 	$(call github_install,Thomas-Baricault,math)
+	make -C gfx install
 	rm -dfr .tmp
 
 format:

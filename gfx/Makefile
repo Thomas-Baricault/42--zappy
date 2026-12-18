@@ -6,6 +6,9 @@ all: web build
 web:
 	@npm --prefix web run build
 
+install:
+	@npm --prefix web install
+
 configure:
 	@cmake -S . -B build
 
@@ -18,4 +21,4 @@ clean:
 re: clean build
 
 
-.PHONY: all web configure build clean re
+.PHONY: all web install configure build clean re
