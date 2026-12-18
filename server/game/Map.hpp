@@ -42,7 +42,6 @@ class Map final
 
         void Resize(const tbaricault::math::Vector2<int> &aSize);
         void Generate();
-        void Replenish();
 
         Command Msz() const;
 };

@@ -2,7 +2,6 @@
 #include <vector>
 
 #include "../game/Egg.hpp"
-#include "../game/Map.hpp"
 #include "../game/Trantorian.hpp"
 #include "../protocol/Response.hpp"
 #include "Server.hpp"
@@ -117,12 +116,6 @@ bool Server::Run()
             for (auto &vClient : this->_clients)
                 if (Server::mRunning)
                     vClient->Run(vCount);
-            this->mTicksUntilReplenish -= vCount;
-            if (this->mTicksUntilReplenish <= 0)
-            {
-                Map::Instance().Replenish();
-                this->mTicksUntilReplenish = 126;
-            }
             while (!this->mEvents.empty())
             {
                 for (auto &vClient : this->_clients)

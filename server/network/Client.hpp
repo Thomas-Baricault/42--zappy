@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <queue>
 #include <string>
 #include <tbaricault/cli.hpp>
@@ -8,6 +9,7 @@
 #include "../protocol/Command.hpp"
 
 
+class Incantation;
 class Server;
 class Trantorian;
 
@@ -20,6 +22,7 @@ class Client final
 
         std::string mBuffer;
         std::queue<Command> mCommands;
+        std::shared_ptr<Incantation> mPendingIncantation;
         bool mIncanting = false;
 
     public :
@@ -51,6 +54,8 @@ class Client final
 
         bool IsIncanting() const noexcept;
         void SetIncanting(bool aIncanting) noexcept;
+        std::shared_ptr<Incantation> GetPendingIncantation() const noexcept;
+        void SetPendingIncantation(std::shared_ptr<Incantation> aIncantation) noexcept;
         void PushCommand(Command aCommand);
 
         void Parse(std::string &aMessage);

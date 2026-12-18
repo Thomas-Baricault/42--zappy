@@ -3,9 +3,11 @@
 #include <stdexcept>
 #include <tbaricault/math.hpp>
 #include <tbaricault/uniconvert.hpp>
+#include <utility>
 
 #include "../game/Direction.hpp"
 #include "../game/Egg.hpp"
+#include "../game/Incantation.hpp"
 #include "../game/Map.hpp"
 #include "../game/Team.hpp"
 #include "../game/Trantorian.hpp"
@@ -53,6 +55,11 @@ tbaricault::cli::Command &Client::GraphicCli()
 
 void Client::Destroy()
 {
+    if (this->mPendingIncantation)
+    {
+        this->mPendingIncantation->Cancel();
+        this->mPendingIncantation.reset();
+    }
     this->mIncanting = false;
     if (*this)
     {
@@ -74,6 +81,17 @@ bool Client::IsIncanting() const noexcept
 void Client::SetIncanting(bool aIncanting) noexcept
 {
     this->mIncanting = aIncanting;
+    return;
+}
+
+std::shared_ptr<Incantation> Client::GetPendingIncantation() const noexcept
+{
+    return this->mPendingIncantation;
+}
+
+void Client::SetPendingIncantation(std::shared_ptr<Incantation> aIncantation) noexcept
+{
+    this->mPendingIncantation = std::move(aIncantation);
     return;
 }
 

@@ -46,13 +46,13 @@ def Connect(aPort):
             time.sleep(0.02)
 
 
-def ConnectAI(aPort):
+def ConnectAI(aPort, aWidth=WIDTH, aHeight=HEIGHT):
     vClient = Connect(aPort)
     if vClient.Read() != "BIENVENUE":
         raise AssertionError("AI connection did not receive the welcome line")
     vClient.Send(TEAM)
     vAvailable = int(vClient.Read())
-    if vClient.Read() != f"{WIDTH} {HEIGHT}":
+    if vClient.Read() != f"{aWidth} {aHeight}":
         raise AssertionError("AI connection received invalid world dimensions")
     return vClient, vAvailable
 
@@ -121,8 +121,8 @@ def MoveTo(aClient, aState, aTarget):
             Advance(aClient, aState)
 
 
-def ReadGraphicSnapshot(aGraphic):
-    vLineCount = 2 + WIDTH * HEIGHT + 1
+def ReadGraphicSnapshot(aGraphic, aWidth=WIDTH, aHeight=HEIGHT):
+    vLineCount = 2 + aWidth * aHeight + 1
     for _ in range(vLineCount):
         aGraphic.Read()
 
@@ -243,6 +243,100 @@ def TestBroadcastDirection():
         aServerProcess.communicate(timeout=5)
 
 
+def TestIncantationKeepsItsParticipants():
+    with socket.socket() as vProbe:
+        vProbe.bind(("127.0.0.1", 0))
+        vPort = vProbe.getsockname()[1]
+
+    vServerProcess = subprocess.Popen(
+        [
+            str(SERVER),
+            "-p",
+            str(vPort),
+            "-x",
+            "1",
+            "-y",
+            "1",
+            "-n",
+            TEAM,
+            "-c",
+            "2",
+            "-t",
+            "100",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    vClients = []
+    try:
+        vGraphic = Connect(vPort)
+        vClients.append(vGraphic)
+        if vGraphic.Read() != "BIENVENUE":
+            raise AssertionError("Graphic connection did not receive the welcome line")
+        vGraphic.Send("GRAPHIC")
+        ReadGraphicSnapshot(vGraphic, 1, 1)
+
+        vFirst, _ = ConnectAI(vPort, 1, 1)
+        vSecond, _ = ConnectAI(vPort, 1, 1)
+        vClients.extend((vFirst, vSecond))
+        vFirstId, _ = ReadPlayer(vGraphic)
+        vSecondId, vSecondState = ReadPlayer(vGraphic)
+
+        vFirst.Send("incantation")
+        if vFirst.Read() != "elevation en cours":
+            raise AssertionError("First ritual did not start")
+        vSecond.Send("avance")
+        if vSecond.Read() != "ok":
+            raise AssertionError("Participant could not move during the ritual")
+        if vFirst.Read() != "niveau actuel : 2":
+            raise AssertionError("First ritual did not elevate its participants")
+        if vSecond.Read() != "niveau actuel : 2":
+            raise AssertionError("Participant who moved during the ritual was not elevated")
+
+        vGraphic.Send("mgn")
+        if not vGraphic.Read().startswith("bct 0 0 "):
+            raise AssertionError("Graphic map regeneration did not return the tile contents")
+        vFirst.Send("voir")
+        vVision = vFirst.Read()
+        vTile = vVision[1:-1].split(",", 1)[0].split()
+        if not {"linemate", "deraumere", "sibur"}.issubset(vTile):
+            raise AssertionError(f"Level-2 ritual resources are missing: {vVision!r}")
+
+        vGraphic.Send("mrz 2 1")
+        vResizeResponse = vGraphic.Read()
+        while vResizeResponse.split(" ", 1)[0] in {"bct", "pic", "pie", "plv", "ppo"}:
+            vResizeResponse = vGraphic.Read()
+        if vResizeResponse != "msz 2 1":
+            raise AssertionError(f"Graphic client did not receive the resized map: {vResizeResponse!r}")
+        vGraphic.Read()
+        vGraphic.Read()
+
+        Face(vSecond, vSecondState, 2)
+        vFirst.Send("incantation")
+        if vFirst.Read() != "elevation en cours":
+            raise AssertionError("Level-2 ritual did not start")
+        vSecond.Send("avance")
+        if vSecond.Read() != "ok":
+            raise AssertionError("Level-2 participant could not leave the ritual tile")
+
+        vDeadline = time.monotonic() + 4
+        vFirstLevel = ""
+        while time.monotonic() < vDeadline:
+            vFirstLevel = vFirst.Read()
+            if vFirstLevel.startswith("niveau actuel :"):
+                break
+        if vFirstLevel != "niveau actuel : 3":
+            raise AssertionError(f"Level-2 ritual failed after a participant moved: {vFirstLevel!r}")
+        if vSecond.Read() != "niveau actuel : 3":
+            raise AssertionError("Moved level-2 participant did not receive the elevation")
+    finally:
+        for vClient in vClients:
+            vClient.Close()
+        vServerProcess.terminate()
+        vServerProcess.communicate(timeout=5)
+
+
 def TestEggHatchAndConnection():
     with socket.socket() as vProbe:
         vProbe.bind(("127.0.0.1", 0))
@@ -304,6 +398,7 @@ def Main():
         raise SystemExit("Build the server first with `make -C server`.")
 
     TestBroadcastDirection()
+    TestIncantationKeepsItsParticipants()
     TestEggHatchAndConnection()
     print("All server broadcast and fork integration tests passed.")
 

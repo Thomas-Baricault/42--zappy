@@ -180,35 +180,16 @@ void Map::Resize(const tbaricault::math::Vector2<int> &aSize)
 
 void Map::Generate()
 {
+    for (int y = 0; y < this->mSize.y; y++)
+	{
+        for (int x = 0; x < this->mSize.x; x++)
+			this->mData.at(y).at(x).GetItems().All().clear();
+	}
     for (int i = Item::Min; i <= Item::Max; i++)
     {
         const int vTarget = static_cast<int>(std::ceil(this->mSize.x * this->mSize.y * ResourceDensities[i]));
         for (int j = 0; j < vTarget; j++)
             (*this)[this->RandomPos()].GetItems().Add(i);
-    }
-    return;
-}
-
-void Map::Replenish()
-{
-    if (this->mSize.x <= 0 || this->mSize.y <= 0)
-        return;
-
-    std::array<int, 7> vCounts{};
-    for (int y = 0; y < this->mSize.y; y++)
-        for (int x = 0; x < this->mSize.x; x++)
-            for (int i = Item::Min; i <= Item::Max; i++)
-                vCounts[i] += this->mData.at(y).at(x).GetItems().Count(i);
-
-    for (int i = Item::Min; i <= Item::Max; i++)
-    {
-        const int vTarget = static_cast<int>(std::ceil(this->mSize.x * this->mSize.y * ResourceDensities[i]));
-        for (int j = vCounts[i]; j < vTarget; j++)
-        {
-            Cell &vCell = (*this)[this->RandomPos()];
-            vCell.GetItems().Add(i);
-            Server::Instance().PushEvent(vCell.Bct());
-        }
     }
     return;
 }
