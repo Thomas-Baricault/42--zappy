@@ -52,11 +52,16 @@ ProtocolMessage ClientProtocol::ReceiveMessage(std::chrono::milliseconds aTimeou
     if (vEventType != ProtocolMessage::Type::Response)
         return {vEventType, vLine, ""};
 
-    const bool vAwaitingOwnIncantation =
+    const bool vAwaitingOwnIncantationResult =
         !mPendingCommands.empty() &&
         mPendingCommands.front().mCommand == "incantation" &&
         mPendingCommands.front().mAwaitingIncantationResult;
-    if (IsIncantationResult(vLine) && !vAwaitingOwnIncantation)
+    const bool vAwaitingOwnIncantationStart =
+        !mPendingCommands.empty() &&
+        mPendingCommands.front().mCommand == "incantation" &&
+        !mPendingCommands.front().mAwaitingIncantationResult;
+    if ((IsIncantationResult(vLine) && !vAwaitingOwnIncantationResult) ||
+        (vLine == "elevation en cours" && !vAwaitingOwnIncantationStart))
         return {ProtocolMessage::Type::Elevation, vLine, ""};
 
     if (mPendingCommands.empty())

@@ -75,7 +75,8 @@ int Trantorian::Broadcast(const tbaricault::cli::Context &, const tbaricault::cl
         if (vId == vTrantorian.mId)
             continue;
         Trantorian &vOther = *vPtr;
-        vOther.mClient->send(Response::Message(GetBroadcastDirection(vOther, vTrantorian), vMessage));
+        if (vOther.mClient)
+            vOther.mClient->send(Response::Message(GetBroadcastDirection(vOther, vTrantorian), vMessage));
     }
     Server::Instance().PushEvent(Command(Command::Pbc())
         .SetArg("n", vTrantorian.mId)
@@ -103,7 +104,7 @@ int Trantorian::Drop(const tbaricault::cli::Context &, const tbaricault::cli::Co
     auto &vTrantorian = *vClient.mTrantorian;
     auto &vCell = Map::Instance()[vTrantorian.mPos];
     Item vItem = Item::fromName(aCommand.getArg<tbaricault::cli::Positional<std::string>>("object"));
-    if (!vTrantorian.mInventory.Remove(vItem))
+    if (vTrantorian.mInventory.Remove(vItem))
     {
         vCell.GetItems().Add(vItem);
         Server::Instance().PushEvent(Command(Command::Pdr())
@@ -160,11 +161,21 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
         if (vIncantation.Check())
         {
             auto vIds = vIncantation.GetPlayers();
+            for (auto vId : vIds)
+            {
+                const auto &vParticipant = Trantorian::mAll.at(vId);
+                if (vParticipant->mClient && vParticipant->mClient->IsIncanting())
+                {
+                    vClient.send(Response::Ko());
+                    return 0;
+                }
+            }
             Server::Instance().PushEvent(Command(Command::Pic())
                 .SetArg("X", vTrantorian.mPos.x)
                 .SetArg("Y", vTrantorian.mPos.y)
                 .SetArg("L", vTrantorian.mLevel)
                 .SetVarg("n", std::vector<int>(vIds.begin(), vIds.end())));
+            vClient.SetIncanting(true);
             auto vCommand = Command::IncantationEnd().GetCommand();
             vClient.PushCommand(vCommand.setData<Client>(&vClient));
             vClient.send(Response::Incantation());
@@ -178,6 +189,7 @@ int Trantorian::Incantation(const tbaricault::cli::Context &, const tbaricault::
 int Trantorian::IncantationEnd(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
     auto &vClient = *aCommand.getData<Client>();
+    vClient.SetIncanting(false);
     auto &vTrantorian = *vClient.mTrantorian;
     if (vTrantorian.mLevel < 8)
     {
@@ -206,13 +218,15 @@ int Trantorian::Inventory(const tbaricault::cli::Context &, const tbaricault::cl
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     std::string vResult = "{";
-    bool vFirst = true;
-    for (const auto &[vItem, vCount] : vTrantorian.GetInventory().All())
+    for (int i = Item::Min; i <= Item::Max; i++)
     {
-        if (!vFirst)
+        if (i != Item::Min)
             vResult += ", ";
+        Item vItem(i);
+        const int vCount = i == static_cast<int>(Item::Value::Food)
+            ? vTrantorian.mLifeUnits
+            : vTrantorian.mInventory.Count(vItem);
         vResult += vItem.toName() + ' ' + std::to_string(vCount);
-        vFirst = false;
     }
     vClient.send(Response(vResult + '}'));
     return 0;
@@ -230,18 +244,22 @@ int Trantorian::Kick(const tbaricault::cli::Context &, const tbaricault::cli::Co
     auto &vClient = *aCommand.getData<Client>();
     auto &vTrantorian = *vClient.mTrantorian;
     std::set<int> vPlayers = Map::Instance()[vTrantorian.mPos].GetTrantorians();
+    bool vKicked = false;
     for (auto vId : vPlayers)
     {
         if (vId != vTrantorian.mId)
         {
             Trantorian &vOther = *Trantorian::mAll.at(vId);
             vOther.Move(vTrantorian.mDirection);
-            Server::Instance().PushEvent(vTrantorian.Pex());
+            if (!vKicked)
+                Server::Instance().PushEvent(vTrantorian.Pex());
+            vKicked = true;
             Server::Instance().PushEvent(vOther.Ppo());
-            vOther.mClient->send(Response::Move(vTrantorian.mDirection.Opposite()));
+            if (vOther.mClient)
+                vOther.mClient->send(Response::Move(GetBroadcastDirection(vOther, vTrantorian)));
         }
     }
-    vClient.send(Response::Ok());
+    vClient.send(vKicked ? Response::Ok() : Response::Ko());
     return 0;
 }
 
@@ -338,19 +356,40 @@ int Trantorian::Take(const tbaricault::cli::Context &, const tbaricault::cli::Co
 
 int Trantorian::Pin(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    aCommand.getData<Client>()->send(Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"))->Pin());
+    auto &vClient = *aCommand.getData<Client>();
+    const int vId = aCommand.getArg<tbaricault::cli::Positional<int>>("n");
+    if (!Trantorian::mAll.contains(vId))
+    {
+        vClient.send(Command(Command::Sbp()));
+        return 0;
+    }
+    vClient.send(Trantorian::mAll.at(vId)->Pin());
     return 0;
 }
 
 int Trantorian::Plv(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    aCommand.getData<Client>()->send(Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"))->Plv());
+    auto &vClient = *aCommand.getData<Client>();
+    const int vId = aCommand.getArg<tbaricault::cli::Positional<int>>("n");
+    if (!Trantorian::mAll.contains(vId))
+    {
+        vClient.send(Command(Command::Sbp()));
+        return 0;
+    }
+    vClient.send(Trantorian::mAll.at(vId)->Plv());
     return 0;
 }
 
 int Trantorian::Ppo(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    aCommand.getData<Client>()->send(Trantorian::mAll.at(aCommand.getArg<tbaricault::cli::Positional<int>>("n"))->Ppo());
+    auto &vClient = *aCommand.getData<Client>();
+    const int vId = aCommand.getArg<tbaricault::cli::Positional<int>>("n");
+    if (!Trantorian::mAll.contains(vId))
+    {
+        vClient.send(Command(Command::Sbp()));
+        return 0;
+    }
+    vClient.send(Trantorian::mAll.at(vId)->Ppo());
     return 0;
 }
 

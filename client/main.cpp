@@ -1,3 +1,4 @@
+#include <csignal>
 #include <exception>
 #include <iostream>
 #include <stdexcept>
@@ -13,6 +14,7 @@
 
 int main(int aArgc, char **aArgv)
 {
+    std::signal(SIGPIPE, SIG_IGN);
     try
     {
         const Parameters vParameters = ArgumentsParser::ParseArguments(aArgc, aArgv);

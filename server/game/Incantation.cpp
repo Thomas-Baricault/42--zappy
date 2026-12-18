@@ -1,5 +1,6 @@
 #include <stdexcept>
 
+#include "../network/Server.hpp"
 #include "Incantation.hpp"
 #include "Map.hpp"
 #include "Trantorian.hpp"
@@ -100,7 +101,12 @@ bool Incantation::Check() const noexcept
 
 void Incantation::Apply() const
 {
+    auto &vCell = Map::Instance()[this->mPos];
+    for (const auto &[vItem, vCount] : this->mNeeds)
+        for (int i = 0; i < vCount; i++)
+            vCell.GetItems().Remove(vItem);
     for (auto vId : this->GetPlayers())
         Trantorian::mAll[vId]->Elevate();
+    Server::Instance().PushEvent(vCell.Bct());
     return;
 }

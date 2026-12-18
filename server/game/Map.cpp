@@ -1,8 +1,22 @@
+#include <array>
+#include <cmath>
 #include <stdexcept>
 
 #include "../network/Client.hpp"
+#include "../network/Server.hpp"
 #include "Map.hpp"
 #include "Random.hpp"
+
+
+static constexpr std::array<float, 7> ResourceDensities{
+    0.5f,
+    0.3f,
+    0.15f,
+    0.1f,
+    0.1f,
+    0.08f,
+    0.05f
+};
 
 
 Map &Map::Instance()
@@ -13,14 +27,16 @@ Map &Map::Instance()
 
 int Map::Bct(const tbaricault::cli::Context &, const tbaricault::cli::Command &aCommand)
 {
-    aCommand.getData<Client>()->send(
-        Map::Instance()[
-            tbaricault::math::Vector2<int>(
-                aCommand.getArg<tbaricault::cli::Positional<int>>("X"),
-                aCommand.getArg<tbaricault::cli::Positional<int>>("Y")
-            )
-        ].Bct()
-    );
+    auto &vClient = *aCommand.getData<Client>();
+    const int vX = aCommand.getArg<tbaricault::cli::Positional<int>>("X");
+    const int vY = aCommand.getArg<tbaricault::cli::Positional<int>>("Y");
+    const auto &vSize = Map::Instance().GetSize();
+    if (vX < 0 || vX >= vSize.x || vY < 0 || vY >= vSize.y)
+    {
+        vClient.send(Command(Command::Sbp()));
+        return 0;
+    }
+    vClient.send(Map::Instance()[tbaricault::math::Vector2<int>(vX, vY)].Bct());
     return 0;
 }
 
@@ -164,18 +180,36 @@ void Map::Resize(const tbaricault::math::Vector2<int> &aSize)
 
 void Map::Generate()
 {
-    constexpr float vDensities[7] = {
-        0.5,
-        0.3,
-        0.15,
-        0.1,
-        0.1,
-        0.08,
-        0.05
-    };
     for (int i = Item::Min; i <= Item::Max; i++)
-        for (int j = 0; j < std::ceil(this->mSize.x * this->mSize.y * vDensities[i]); j++)
+    {
+        const int vTarget = static_cast<int>(std::ceil(this->mSize.x * this->mSize.y * ResourceDensities[i]));
+        for (int j = 0; j < vTarget; j++)
             (*this)[this->RandomPos()].GetItems().Add(i);
+    }
+    return;
+}
+
+void Map::Replenish()
+{
+    if (this->mSize.x <= 0 || this->mSize.y <= 0)
+        return;
+
+    std::array<int, 7> vCounts{};
+    for (int y = 0; y < this->mSize.y; y++)
+        for (int x = 0; x < this->mSize.x; x++)
+            for (int i = Item::Min; i <= Item::Max; i++)
+                vCounts[i] += this->mData.at(y).at(x).GetItems().Count(i);
+
+    for (int i = Item::Min; i <= Item::Max; i++)
+    {
+        const int vTarget = static_cast<int>(std::ceil(this->mSize.x * this->mSize.y * ResourceDensities[i]));
+        for (int j = vCounts[i]; j < vTarget; j++)
+        {
+            Cell &vCell = (*this)[this->RandomPos()];
+            vCell.GetItems().Add(i);
+            Server::Instance().PushEvent(vCell.Bct());
+        }
+    }
     return;
 }
 

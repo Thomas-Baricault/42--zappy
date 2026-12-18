@@ -18,7 +18,7 @@ class Response final
         static Response Ko();
         static Response Level(int aLevel);
         static Response Message(int aFrom, const std::string &aMessage);
-        static Response Move(Direction aFrom);
+        static Response Move(int aFrom);
         static Response Ok();
         static Response Welcome();
 

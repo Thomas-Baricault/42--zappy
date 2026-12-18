@@ -1,3 +1,5 @@
+#include <array>
+#include <span>
 #include <stdexcept>
 #include <tbaricault/math.hpp>
 #include <tbaricault/uniconvert.hpp>
@@ -51,6 +53,7 @@ tbaricault::cli::Command &Client::GraphicCli()
 
 void Client::Destroy()
 {
+    this->mIncanting = false;
     if (*this)
     {
         this->close();
@@ -60,6 +63,17 @@ void Client::Destroy()
             this->mTrantorian->Destroy();
         }
     }
+    return;
+}
+
+bool Client::IsIncanting() const noexcept
+{
+    return this->mIncanting;
+}
+
+void Client::SetIncanting(bool aIncanting) noexcept
+{
+    this->mIncanting = aIncanting;
     return;
 }
 
@@ -129,13 +143,23 @@ void Client::Parse(std::string &aMessage)
                 case Client::Type::Ai:
                 case Client::Type::Graphic:
                 {
-                    tbaricault::cli::Context vContext(aMessage);
-                    if (vContext.getArgc() == 0)
-                        break;
                     tbaricault::cli::Command &vCli = this->mType == Client::Type::Ai
                         ? Client::AiCli()
                         : Client::GraphicCli();
                     vCli.reset();
+                    if (this->mType == Client::Type::Ai && aMessage.starts_with("broadcast ") && aMessage.size() > 10)
+                    {
+                        const std::array<std::string, 2> vArgs{"broadcast", aMessage.substr(10)};
+                        tbaricault::cli::Context vContext(std::span<const std::string>{vArgs});
+                        this->PushCommand(vCli
+                            .parse(vContext)
+                            .setData(this)
+                        );
+                        break;
+                    }
+                    tbaricault::cli::Context vContext(aMessage);
+                    if (vContext.getArgc() == 0)
+                        break;
                     this->PushCommand(vCli
                         .parse(vContext)
                         .setData(this)
@@ -152,7 +176,7 @@ void Client::Parse(std::string &aMessage)
     catch (const tbaricault::cli::Command::ParsingError &e)
     {
         if (this->mType == Type::Ai)
-            this->Destroy();
+            this->send(Response::Ko());
         else if (e.getCommand().getName().empty())
             this->send(Command(Command::Suc()));
         else

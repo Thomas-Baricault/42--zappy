@@ -50,6 +50,7 @@ int Callback(const tbaricault::cli::Context &aContext, const tbaricault::cli::Co
 int main(int argc, char **argv)
 {
     std::signal(SIGINT, Interrupt);
+    std::signal(SIGPIPE, SIG_IGN);
     try
     {
         return tbaricault::cli::run(
@@ -91,7 +92,7 @@ int main(int argc, char **argv)
                         .setShort('t')
                         .setValueName("t")
                         .setDescription("Time unit divider (the greater t is, the faster the game will go)")
-                        .setDefault(1)),
+                        .setDefault(100)),
             std::span(argv + 1, argc - 1));
     }
     catch (const std::bad_alloc &)

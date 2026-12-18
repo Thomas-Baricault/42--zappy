@@ -250,7 +250,7 @@ export function TrantorScene({
 						food.position.set(position.x, position.y, position.z);
 						food.renderOrder = 1;
 						world.actors.add(food);
-						return;
+						continue;
 					}
 
 					const gem = new THREE.Mesh(

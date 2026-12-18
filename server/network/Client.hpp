@@ -20,6 +20,7 @@ class Client final
 
         std::string mBuffer;
         std::queue<Command> mCommands;
+        bool mIncanting = false;
 
     public :
         enum class Type
@@ -48,6 +49,8 @@ class Client final
 
         void Destroy();
 
+        bool IsIncanting() const noexcept;
+        void SetIncanting(bool aIncanting) noexcept;
         void PushCommand(Command aCommand);
 
         void Parse(std::string &aMessage);

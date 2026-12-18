@@ -147,7 +147,11 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
         }
     }
     else if (aMessage.mCommand == "inventaire")
+    {
         mPlayerState.mInventory = PlayerState::ParseInventory(aMessage.mLine);
+        if (!mSurvivalStatusSupported)
+            mPlayerState.mLifeUnits = mPlayerState.mInventory[static_cast<std::size_t>(Resource::Food)];
+    }
     else if (aMessage.mCommand == "voir")
     {
         mPlayerState.mVision = PlayerState::ParseVision(aMessage.mLine);
@@ -227,6 +231,11 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
 
 void PlayerAI::HandleElevation(const std::string &aLine)
 {
+    if (aLine == "elevation en cours")
+    {
+        mAudio.PlaySfx("incantationStart");
+        return;
+    }
     mAudio.PlaySfx("incantationSuccess");
     mLevel = ParseIncantationLevel(aLine);
     mPlayerState.mVision.clear();

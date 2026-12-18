@@ -13,11 +13,7 @@ AudioManager::AudioManager() noexcept
 {
 	const ma_result vResult = ma_engine_init(nullptr, &mEngine);
 	if (vResult == MA_SUCCESS)
-	{
 		mEngineReady = true;
-		ma_device *vDevice = ma_engine_get_device(&mEngine);
-		const char *vBackend = (vDevice && vDevice->pContext) ? ma_get_backend_name(vDevice->pContext->backend) : "unknown";
-	}
 	else
 		std::cerr << "[Audio] ma_engine_init failed: " << ma_result_description(vResult) << std::endl;
 }

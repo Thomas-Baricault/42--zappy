@@ -18,6 +18,7 @@ class Server final
         static std::atomic<bool> mRunning;
 
         int mTime;
+        int mTicksUntilReplenish = 126;
         std::queue<std::string> mEvents;
 
     protected :

@@ -33,11 +33,11 @@ Response Response::Message(int aFrom, const std::string &aMessage)
     );
 }
 
-Response Response::Move(Direction aFrom)
+Response Response::Move(int aFrom)
 {
     return Response(
         "deplacement " +
-        static_cast<std::string>(aFrom)
+        tbaricault::uniconvert::convert<int, std::string>(aFrom)
     );
 }
 
