@@ -158,6 +158,12 @@ void ZappyWindow::OnAddConsoleMessage(View *aCaller, const ConsoleMessage &aMsg)
 		HandleMonitorCommand(vMessage.substr(sizeof(vCommandPrefix) - 1));
 		return;
 	}
+	static constexpr char vAudioPrefix[] = "ZAPPY_AUDIO ";
+	if (vMessage.rfind(vAudioPrefix, 0) == 0)
+	{
+		HandleAudioCommand(vMessage.substr(sizeof(vAudioPrefix) - 1));
+		return;
+	}
 	std::cout << "[JS] " << vMessage << " (" << aMsg.source_id().utf8().data() << ":" << aMsg.line_number() << ")\n";
 	(void)aCaller;
 }
@@ -200,6 +206,22 @@ void ZappyWindow::PollServer()
 	{
 		SendToWeb("status", std::string("Connection lost : ") + aError.what());
 		CloseConnection();
+	}
+}
+
+void ZappyWindow::HandleAudioCommand(const std::string &aMessage)
+{
+	if (aMessage == "BGM_START")
+		mAudio.StartBgm();
+	else if (aMessage == "MUTE")
+		mAudio.SetMuted(true);
+	else if (aMessage == "UNMUTE")
+		mAudio.SetMuted(false);
+	else
+	{
+		static constexpr char vSfxPrefix[] = "SFX ";
+		if (aMessage.rfind(vSfxPrefix, 0) == 0)
+			mAudio.PlaySfx(aMessage.substr(sizeof(vSfxPrefix) - 1));
 	}
 }
 

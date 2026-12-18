@@ -78,12 +78,14 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
 {
     if (aMessage.mType == ProtocolMessage::Type::Death)
     {
+        mAudio.PlaySfx("death");
         std::cout << "Player died" << std::endl;
         return false;
     }
 
     if (aMessage.mType == ProtocolMessage::Type::Broadcast)
     {
+        mAudio.PlaySfx("broadcast");
         std::cout << "Broadcast : " << aMessage.mLine << std::endl;
         ProcessBroadcast(aMessage.mLine);
         return true;
@@ -156,7 +158,12 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
         }
     }
     else if (aMessage.mCommand == "prend nourriture" && aMessage.mLine == "ok")
+    {
+        mAudio.PlaySfx("pickup");
         mLifeStatusNeedsRefresh = true;
+    }
+    else if (aMessage.mCommand.starts_with("prend ") && aMessage.mLine == "ok")
+        mAudio.PlaySfx("pickup");
     else if (aMessage.mCommand == "avance" && aMessage.mLine == "ok")
     {
         mRitualFailed = false;
@@ -186,6 +193,7 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
         }
         else if (aMessage.mLine.starts_with("niveau actuel :"))
         {
+            mAudio.PlaySfx("incantationSuccess");
             mLevel = ParseIncantationLevel(aMessage.mLine);
             mPlayerState.mVision.clear();
             mPlannedActions.clear();
@@ -200,7 +208,9 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
             mRendezvousLeader = false;
             std::cout << "Reached level " << mLevel << std::endl;
         }
-        else if (aMessage.mLine != "elevation en cours")
+        else if (aMessage.mLine == "elevation en cours")
+            mAudio.PlaySfx("incantationStart");
+        else
             throw std::runtime_error("Unexpected incantation response from server");
     }
 

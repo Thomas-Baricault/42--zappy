@@ -37,6 +37,7 @@ add_executable(${NAME}
 target_include_directories(${NAME}
     SYSTEM PRIVATE
         "${ULTRALIGHT_INC}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/miniaudio"
 )
 
 add_custom_command(TARGET ${NAME} POST_BUILD

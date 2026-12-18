@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 
+#include "../Audio/AudioManager.hpp"
 #include "../Protocol/ClientProtocol.hpp"
 #include "../Protocol/PlayerState.hpp"
 
@@ -21,6 +22,7 @@ class PlayerAI
         void ProcessBroadcast(const std::string &aLine);
 
         ClientProtocol &mProtocol;
+        AudioManager mAudio;
         std::string mTeamName;
         std::string mClientId;
         PlayerState mPlayerState;

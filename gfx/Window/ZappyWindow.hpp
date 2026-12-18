@@ -9,6 +9,7 @@
 #include <AppCore/Platform.h>
 #include <Ultralight/platform/Platform.h>
 
+#include "../Audio/AudioManager.hpp"
 #include "../Network/TcpConnection.hpp"
 
 
@@ -21,6 +22,7 @@ class ZappyWindow : public AppListener, public WindowListener, public ViewListen
 		RefPtr<Window> mWindow;
 		RefPtr<Panel> mPanel;
 		TcpConnection &mConnection;
+		AudioManager mAudio;
 		std::string mHostname;
 		std::uint16_t mPort;
 		bool mToClose;
@@ -32,6 +34,7 @@ class ZappyWindow : public AppListener, public WindowListener, public ViewListen
 
 		void PollServer();
 		void HandleMonitorCommand(const std::string &aMessage);
+		void HandleAudioCommand(const std::string &aMessage);
 		void SendToWeb(const std::string &aEvent, const std::string &aData);
 		void FlushWebEvents();
 		void CloseConnection();

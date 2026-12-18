@@ -17,10 +17,13 @@ set(TARGETS
     "${ULTRALIGHT_BIN}/libWebCore.so"
     "${ULTRALIGHT_BIN}/libAppCore.so"
     pthread
+    dl
+    m
 )
 
 set(SRC
     main
+    Audio/AudioManager
     Network/TcpConnection
 	Window/ZappyWindow
 )

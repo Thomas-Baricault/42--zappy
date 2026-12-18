@@ -6,10 +6,14 @@ set(PACKAGES
 
 set(TARGETS
     tbaricault::sockets
+    pthread
+    dl
+    m
 )
 
 set(SRC
     main
+    Audio/AudioManager
     IA/PlayerAI
     Parameters/ArgumentsParser
     Network/TcpConnection

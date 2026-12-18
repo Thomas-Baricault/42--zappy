@@ -36,6 +36,11 @@ target_include_directories(${NAME}
         $<INSTALL_INTERFACE:include>
 )
 
+target_include_directories(${NAME}
+    SYSTEM PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../gfx/lib/miniaudio"
+)
+
 
 target_compile_features(${NAME}
     PRIVATE

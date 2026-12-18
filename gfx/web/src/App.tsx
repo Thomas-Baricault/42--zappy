@@ -1,12 +1,13 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import type {FormEvent} from 'react';
 import {TrantorScene} from './components/TrantorScene';
+import {playSfxForServerMessage, setAudioMuted, startBgm} from './audio';
 import {applyServerMessage, emptyGame, getTile, resourceNames} from './game';
 
 const resourceColors = ['#ef4444', '#67e8f9', '#c084fc', '#fbbf24', '#f472b6', '#60a5fa', '#f87171'];
 const toolbarButtonClass = 'rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-300 transition-all duration-150 active:scale-105 active:border-red-500 active:duration-75 disabled:cursor-not-allowed disabled:opacity-40';
 
-type ToolbarAction = 'refresh' | 'speed' | 'resize';
+type ToolbarAction = 'refresh' | 'speed' | 'resize' | 'sound';
 
 export function App() {
 	const [selectedTile, setSelectedTile] = useState<{x: number; y: number} | null>(null);
@@ -19,10 +20,14 @@ export function App() {
 	const [timeValue, setTimeValue] = useState('1');
 	const [mapWidthValue, setMapWidthValue] = useState(String(emptyGame.width));
 	const [mapHeightValue, setMapHeightValue] = useState(String(emptyGame.height));
+	const [soundMuted, setSoundMuted] = useState(false);
+
+	useEffect(() => startBgm(), []);
 
 	useEffect(() => {
 		const onLine = (event: Event) => {
 			const line = (event as CustomEvent<string>).detail;
+			playSfxForServerMessage(line);
 			setGame((previous) => applyServerMessage(previous, line));
 		};
 		const onStatus = (event: Event) => {
@@ -102,6 +107,12 @@ export function App() {
 			sendMonitorCommand(`mrz ${width} ${height}`);
 	};
 
+	const toggleSound = () => {
+		const nextMuted = !soundMuted;
+		setSoundMuted(nextMuted);
+		setAudioMuted(nextMuted);
+	};
+
 	const toolbarButtonStyle = (action: ToolbarAction) => ({
 		borderColor: pressedToolbarAction === action ? '#ef4444' :
 			hoveredToolbarAction === action ? '#6ee7b7' : undefined,
@@ -179,6 +190,19 @@ export function App() {
 							disabled={!connected}
 						>Resize map</button>
 					</form>
+					<button
+						className={toolbarButtonClass}
+						style={toolbarButtonStyle('sound')}
+						type="button"
+						onMouseEnter={() => setHoveredToolbarAction('sound')}
+						onMouseLeave={() => {
+							setHoveredToolbarAction(null);
+							setPressedToolbarAction(null);
+						}}
+						onMouseDown={() => setPressedToolbarAction('sound')}
+						onMouseUp={() => setPressedToolbarAction(null)}
+						onClick={toggleSound}
+					>{soundMuted ? 'Sound: Off' : 'Sound: On'}</button>
 				</div>
 				<p className="w-full text-xs text-slate-400 sm:w-auto"><span className={`mr-2 inline-block h-2 w-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`} />{status}</p>
 			</header>
