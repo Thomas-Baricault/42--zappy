@@ -90,7 +90,7 @@ def TestRitualAndTargetNavigation():
     vServer.Expect("voir")
     vServer.Send(b"{, deraumere, , }\n")
 
-    for vCommand in ("droite", "avance", "gauche", "avance"):
+    for vCommand in ("gauche", "avance", "droite", "avance"):
         vServer.Expect(vCommand, "voir")
         vServer.Send(b"ok\n{, deraumere, , }\n")
 
@@ -291,6 +291,30 @@ def TestSurvivalPriority():
     vServer.Finish()
 
 
+def TestFollowerUnsolicitedElevation():
+    vServer = FakeServer()
+    vServer.Send(b"{}\n{linemate, , , }\n0\n1 0 0 5\n1260\n")
+    vServer.Expect("incantation")
+    vServer.Send(b"elevation en cours\nniveau actuel : 2\n")
+    vServer.Expect("voir")
+    vServer.Send(b"{player, , , }\n")
+    vServer.Expect("voir")
+    vServer.Send(b"niveau actuel : 3\n{ , , , }\n")
+    vServer.Expect("avance", "voir")
+    vServer.Send(b"ok\n{ , , , }\n")
+    vOutput = vServer.Finish()
+    if "Reached level 3" not in vOutput:
+        raise AssertionError("Follower client did not handle unsolicited elevation")
+
+
+def TestStandardServerFallback():
+    vServer = FakeServer()
+    vServer.Send(b"{}\n{ , , , }\n0\nko\nko\n")
+    vServer.Expect("avance", "voir")
+    vServer.Send(b"ok\n{ , , , }\n")
+    vServer.Finish()
+
+
 def Main():
     if not CLIENT.is_file():
         raise SystemExit("Build the client first with `make -C client`.")
@@ -303,6 +327,8 @@ def Main():
     TestForkPolicy()
     TestProgressionThroughLevelEight()
     TestSurvivalPriority()
+    TestFollowerUnsolicitedElevation()
+    TestStandardServerFallback()
     print("All client AI integration tests passed.")
 
 

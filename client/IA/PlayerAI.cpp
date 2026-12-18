@@ -30,7 +30,7 @@ static std::string CreateClientId()
 }
 
 
-PlayerAI::PlayerAI(ClientProtocol &aProtocol, const std::string &aTeamName) : mProtocol(aProtocol), mTeamName(aTeamName), mClientId(CreateClientId()), mLevel(1), mStepsSinceTurn(0), mAnnouncedLevel(0), mStepsSinceReadyBroadcast(0), mGatherWaitScans(0), mTeamStatusObservation(0), mLifeStatusObservation(0), mRendezvousDirection(-1), mRendezvousWaitScans(0), mObservationCount(0), mAlive(true), mRitualFailed(false), mTurnLeftNext(false), mRendezvousLeader(false), mTeamStatusNeedsRefresh(false), mLifeStatusNeedsRefresh(false), mSurvivalMode(false)
+PlayerAI::PlayerAI(ClientProtocol &aProtocol, const std::string &aTeamName) : mProtocol(aProtocol), mTeamName(aTeamName), mClientId(CreateClientId()), mLevel(1), mStepsSinceTurn(0), mAnnouncedLevel(0), mStepsSinceReadyBroadcast(0), mGatherWaitScans(0), mTeamStatusObservation(0), mLifeStatusObservation(0), mRendezvousDirection(-1), mRendezvousWaitScans(0), mObservationCount(0), mAlive(true), mRitualFailed(false), mTurnLeftNext(false), mRendezvousLeader(false), mTeamStatusNeedsRefresh(false), mLifeStatusNeedsRefresh(false), mTeamStatusSupported(true), mSurvivalStatusSupported(true), mSurvivalMode(false)
 {
     return;
 }
@@ -91,6 +91,13 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
         return true;
     }
 
+    if (aMessage.mType == ProtocolMessage::Type::Elevation)
+    {
+        std::cout << "Elevation : " << aMessage.mLine << std::endl;
+        HandleElevation(aMessage.mLine);
+        return true;
+    }
+
     if (aMessage.mType == ProtocolMessage::Type::Movement)
     {
         std::cout << "Movement : " << aMessage.mLine << std::endl;
@@ -112,16 +119,32 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
         mPlayerState.mAvailableConnections = PlayerState::ParseAvailableConnections(aMessage.mLine);
     else if (aMessage.mCommand == "team_status")
     {
-        mPlayerState.mTeamPopulation = PlayerState::ParseTeamPopulation(aMessage.mLine);
-        mPlayerState.mAvailableConnections = mPlayerState.mTeamPopulation.mFreeConnections;
-        mTeamStatusObservation = mObservationCount;
-        mTeamStatusNeedsRefresh = false;
+        if (aMessage.mLine == "ko")
+        {
+            mTeamStatusSupported = false;
+            mTeamStatusNeedsRefresh = false;
+        }
+        else
+        {
+            mPlayerState.mTeamPopulation = PlayerState::ParseTeamPopulation(aMessage.mLine);
+            mPlayerState.mAvailableConnections = mPlayerState.mTeamPopulation.mFreeConnections;
+            mTeamStatusObservation = mObservationCount;
+            mTeamStatusNeedsRefresh = false;
+        }
     }
     else if (aMessage.mCommand == "survival_status")
     {
-        mPlayerState.mLifeUnits = PlayerState::ParseLifeUnits(aMessage.mLine);
-        mLifeStatusObservation = mObservationCount;
-        mLifeStatusNeedsRefresh = false;
+        if (aMessage.mLine == "ko")
+        {
+            mSurvivalStatusSupported = false;
+            mLifeStatusNeedsRefresh = false;
+        }
+        else
+        {
+            mPlayerState.mLifeUnits = PlayerState::ParseLifeUnits(aMessage.mLine);
+            mLifeStatusObservation = mObservationCount;
+            mLifeStatusNeedsRefresh = false;
+        }
     }
     else if (aMessage.mCommand == "inventaire")
         mPlayerState.mInventory = PlayerState::ParseInventory(aMessage.mLine);
@@ -192,22 +215,7 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
             mPlayerState.mVision.clear();
         }
         else if (aMessage.mLine.starts_with("niveau actuel :"))
-        {
-            mAudio.PlaySfx("incantationSuccess");
-            mLevel = ParseIncantationLevel(aMessage.mLine);
-            mPlayerState.mVision.clear();
-            mPlannedActions.clear();
-            mReadyPeerIds.clear();
-            mRendezvousPeerId.clear();
-            mRendezvousDirection = -1;
-            mRitualFailed = false;
-            mAnnouncedLevel = 0;
-            mStepsSinceReadyBroadcast = 0;
-            mGatherWaitScans = 0;
-            mRendezvousWaitScans = 0;
-            mRendezvousLeader = false;
-            std::cout << "Reached level " << mLevel << std::endl;
-        }
+            HandleElevation(aMessage.mLine);
         else if (aMessage.mLine == "elevation en cours")
             mAudio.PlaySfx("incantationStart");
         else
@@ -215,6 +223,25 @@ bool PlayerAI::ProcessMessage(const ProtocolMessage &aMessage)
     }
 
     return true;
+}
+
+void PlayerAI::HandleElevation(const std::string &aLine)
+{
+    mAudio.PlaySfx("incantationSuccess");
+    mLevel = ParseIncantationLevel(aLine);
+    mPlayerState.mVision.clear();
+    mPlannedActions.clear();
+    mReadyPeerIds.clear();
+    mRendezvousPeerId.clear();
+    mRendezvousDirection = -1;
+    mRitualFailed = false;
+    mAnnouncedLevel = 0;
+    mStepsSinceReadyBroadcast = 0;
+    mGatherWaitScans = 0;
+    mRendezvousWaitScans = 0;
+    mRendezvousLeader = false;
+    std::cout << "Reached level " << mLevel << std::endl;
+    return;
 }
 
 void PlayerAI::ChooseAction()
@@ -250,7 +277,7 @@ void PlayerAI::ChooseAction()
         return;
     }
 
-    if (mLifeStatusNeedsRefresh || mObservationCount - mLifeStatusObservation >= 4)
+    if (mSurvivalStatusSupported && (mLifeStatusNeedsRefresh || mObservationCount - mLifeStatusObservation >= 4))
     {
         mProtocol.SendCommand("survival_status");
         return;
@@ -408,7 +435,7 @@ void PlayerAI::ChooseAction()
         mRendezvousWaitScans = 0;
     }
 
-    if (!vSurvivalPriority && (mTeamStatusNeedsRefresh || mObservationCount - mTeamStatusObservation >= 24))
+    if (mTeamStatusSupported && !vSurvivalPriority && (mTeamStatusNeedsRefresh || mObservationCount - mTeamStatusObservation >= 24))
     {
         mProtocol.SendCommand("team_status");
         return;
@@ -416,7 +443,8 @@ void PlayerAI::ChooseAction()
 
     const TeamPopulation &vPopulation = mPlayerState.mTeamPopulation;
     const int vTeamPopulation = vPopulation.mPlayers + vPopulation.mEggs + vPopulation.mForksPending;
-    if (!vSurvivalPriority &&
+    if (mTeamStatusSupported &&
+        !vSurvivalPriority &&
         mPlayerState.mAvailableConnections == 0 &&
         vPopulation.mEggs == 0 &&
         vPopulation.mForksPending == 0 &&
@@ -473,17 +501,17 @@ void PlayerAI::PlanTravel(int aDepth, int aLateral)
     mStepsSinceTurn = 0;
     if (aLateral > 0)
     {
-        mPlannedActions.push_back("gauche");
+        mPlannedActions.push_back("droite");
         for (int vStep = 0; vStep < aLateral; ++vStep)
             mPlannedActions.push_back("avance");
-        mPlannedActions.push_back("droite");
+        mPlannedActions.push_back("gauche");
     }
     else if (aLateral < 0)
     {
-        mPlannedActions.push_back("droite");
+        mPlannedActions.push_back("gauche");
         for (int vStep = 0; vStep > aLateral; --vStep)
             mPlannedActions.push_back("avance");
-        mPlannedActions.push_back("gauche");
+        mPlannedActions.push_back("droite");
     }
 
     for (int vStep = 0; vStep < aDepth; ++vStep)

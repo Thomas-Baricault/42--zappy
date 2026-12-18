@@ -20,6 +20,7 @@ class PlayerAI
         bool HasRequiredInventory(const std::array<int, static_cast<std::size_t>(Resource::Count)> &aRequirements) const;
         void AnnounceReady();
         void ProcessBroadcast(const std::string &aLine);
+        void HandleElevation(const std::string &aLine);
 
         ClientProtocol &mProtocol;
         AudioManager mAudio;
@@ -45,6 +46,8 @@ class PlayerAI
         bool mRendezvousLeader;
         bool mTeamStatusNeedsRefresh;
         bool mLifeStatusNeedsRefresh;
+        bool mTeamStatusSupported;
+        bool mSurvivalStatusSupported;
         bool mSurvivalMode;
 
     public :

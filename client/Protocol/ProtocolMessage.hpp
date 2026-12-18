@@ -10,6 +10,7 @@ struct ProtocolMessage
         Response,
         Broadcast,
         Movement,
+        Elevation,
         Death,
     };
 

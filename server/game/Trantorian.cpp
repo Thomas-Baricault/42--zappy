@@ -279,7 +279,7 @@ int Trantorian::See(const tbaricault::cli::Context &, const tbaricault::cli::Com
                 Map::Instance().Clamp(
                     vTrantorian.mPos +
                     vTrantorian.mDirection.Vector() * i +
-                    vTrantorian.mDirection.Left().Vector() * j
+                    vTrantorian.mDirection.Right().Vector() * j
                 )
             ];
             if (!vFirst)

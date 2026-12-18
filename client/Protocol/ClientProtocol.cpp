@@ -52,6 +52,13 @@ ProtocolMessage ClientProtocol::ReceiveMessage(std::chrono::milliseconds aTimeou
     if (vEventType != ProtocolMessage::Type::Response)
         return {vEventType, vLine, ""};
 
+    const bool vAwaitingOwnIncantation =
+        !mPendingCommands.empty() &&
+        mPendingCommands.front().mCommand == "incantation" &&
+        mPendingCommands.front().mAwaitingIncantationResult;
+    if (IsIncantationResult(vLine) && !vAwaitingOwnIncantation)
+        return {ProtocolMessage::Type::Elevation, vLine, ""};
+
     if (mPendingCommands.empty())
         throw std::runtime_error("Received a server response without a pending command.");
 
